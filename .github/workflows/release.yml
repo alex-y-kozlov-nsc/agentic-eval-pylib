@@ -1,0 +1,84 @@
+name: release
+
+# Tag vX.Y.Z -> GitHub Release with the wheel and sdist attached.
+# Consumers install from the tag (a git source in [tool.uv.sources]); the release assets are optional.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install mise
+        if: ${{ vars.CI_TOOLS_PREINSTALLED != 'true' }}
+        uses: jdx/mise-action@v5
+
+      - name: Install uv
+        if: ${{ vars.CI_TOOLS_PREINSTALLED != 'true' }}
+        uses: astral-sh/setup-uv@v10.3.3
+
+      - name: Install pinned runtime (mise.toml)
+        run: mise install
+
+      - name: Tag must be on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::tag ${GITHUB_REF_NAME} is not on main"
+            exit 1
+          fi
+
+      - name: Tag must equal the pyproject.toml version
+        run: |
+          version="$(mise exec -- uv version --short)"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not equal pyproject.toml version v${version}"
+            exit 1
+          fi
+
+      # Same strict, locked steps as ci.yml.
+      - name: Check lock is current
+        run: mise exec -- make lock-check
+
+      - name: Install dependencies from lock
+        run: mise exec -- make ci-setup
+
+      - name: Lint
+        run: make lint
+
+      - name: Lint logging rules
+        run: make lint-logs
+
+      - name: Test
+        run: make test
+
+      - name: Build wheel and sdist
+        run: |
+          rm -rf dist
+          make build
+
+      - name: Check artifacts
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          ls -l dist
+          test -f "dist/agentic_eval_pylib-${version}-py3-none-any.whl"
+          test -f "dist/agentic_eval_pylib-${version}.tar.gz"
+          test "$(ls dist | wc -l)" -eq 2
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --verify-tag \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes

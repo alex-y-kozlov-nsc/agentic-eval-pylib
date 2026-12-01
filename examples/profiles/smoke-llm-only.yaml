@@ -1,0 +1,28 @@
+# The parity profile of story 13: LLM judges only, no decision tier, results to S3 only. Smaller than hr-full.yaml.
+profile: smoke-llm-only
+suite: hr-documents@1
+dataset: {name: hr-golden, version: examples-1}
+
+target:
+  environment: test
+  url: http://localhost:8000/chat/completions
+
+gateway:
+  base_url: http://nsiq-llm-proxy.nsiq-feature2.svc.cluster.local:4000
+  key_env: HR_EVAL_LITELLM_KEY
+
+answerer:
+  options: {tier: llm, model: claude-haiku-4.5, prompt: answerer@2}
+  values: {tier: llm, model: claude-haiku-4.5, prompt: answerer@2}
+
+judgements:
+  fact_coverage: {llm: {model: claude-sonnet-4.5, prompt: judge_coverage@3}}
+  fact_support: {llm: {model: claude-sonnet-4.5, prompt: judge_fact_support@2}}
+  contradiction: {llm: {model: claude-sonnet-4.5, prompt: judge_contradiction@1}}
+  correctness: {llm: {model: claude-sonnet-4.5, prompt: judge_correctness@1}}
+  contact_routing: {llm: {model: claude-sonnet-4.5, prompt: judge_contact@1}}
+
+pass_policy:
+  documented: [correctness, no_contradiction, coverage]
+  contact: [correctness, no_contradiction, department_correct]
+  mixed: [correctness, no_contradiction, coverage, department_correct]

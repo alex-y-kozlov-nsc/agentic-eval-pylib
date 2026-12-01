@@ -1,0 +1,17 @@
+{
+  "object": "hr.eval_trace",
+  "schema_version": 1,
+  "conversation_id": "eval-synthetic-0001",
+  "message_id": "msg-synthetic-0001",
+  "trace": {
+    "outcome": "answer",
+    "emitted_text": "SYNTHETIC",
+    "chunks": [
+      {
+        "rank": "not-a-number",
+        "key": "k",
+        "text": "SYNTHETIC-SECRET-TEXT-123"
+      }
+    ]
+  }
+}

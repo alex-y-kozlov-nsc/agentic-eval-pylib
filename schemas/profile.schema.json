@@ -1,0 +1,775 @@
+{
+  "$defs": {
+    "AnswererSpec": {
+      "additionalProperties": false,
+      "description": "The simulated user: a decider picks among offered options, an LLM writes a short value.",
+      "properties": {
+        "options": {
+          "$ref": "#/$defs/AnswererStep"
+        },
+        "values": {
+          "$ref": "#/$defs/AnswererStep"
+        }
+      },
+      "required": [
+        "options",
+        "values"
+      ],
+      "title": "AnswererSpec",
+      "type": "object"
+    },
+    "AnswererStep": {
+      "additionalProperties": false,
+      "properties": {
+        "band": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Band"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "prompt": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt"
+        },
+        "tier": {
+          "enum": [
+            "decision",
+            "llm"
+          ],
+          "title": "Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tier",
+        "model"
+      ],
+      "title": "AnswererStep",
+      "type": "object"
+    },
+    "Budgets": {
+      "additionalProperties": false,
+      "properties": {
+        "decision_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decision Calls"
+        },
+        "llm_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Llm Calls"
+        },
+        "wall_minutes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall Minutes"
+        }
+      },
+      "title": "Budgets",
+      "type": "object"
+    },
+    "CollectSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "concurrency": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Concurrency",
+          "type": "integer"
+        },
+        "repeats": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Repeats",
+          "type": "integer"
+        },
+        "trajectory_source": {
+          "default": "sse_eval_trace",
+          "enum": [
+            "sse_eval_trace",
+            "langfuse"
+          ],
+          "title": "Trajectory Source",
+          "type": "string"
+        }
+      },
+      "title": "CollectSpec",
+      "type": "object"
+    },
+    "DatasetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "DatasetSpec",
+      "type": "object"
+    },
+    "DecisionStep": {
+      "additionalProperties": false,
+      "properties": {
+        "band": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Band"
+        },
+        "calibration": {
+          "default": "",
+          "title": "Calibration",
+          "type": "string"
+        },
+        "form": {
+          "enum": [
+            "noul",
+            "choice",
+            "scale"
+          ],
+          "title": "Form",
+          "type": "string"
+        },
+        "levels": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Levels"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "form"
+      ],
+      "title": "DecisionStep",
+      "type": "object"
+    },
+    "Gate": {
+      "additionalProperties": false,
+      "description": "One condition on an aggregated metric. Exactly one of ``min``, ``max`` and ``max_drop`` is set.",
+      "properties": {
+        "against": {
+          "anyOf": [
+            {
+              "const": "baseline",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Against"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "max_drop": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Drop"
+        },
+        "metric": {
+          "pattern": "^[a-z][a-z0-9_.]*$",
+          "title": "Metric",
+          "type": "string"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "paired": {
+          "default": false,
+          "title": "Paired",
+          "type": "boolean"
+        },
+        "use": {
+          "default": "point",
+          "enum": [
+            "point",
+            "ci_lower_95",
+            "ci_upper_95"
+          ],
+          "title": "Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric"
+      ],
+      "title": "Gate",
+      "type": "object"
+    },
+    "GatewaySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "base_url": {
+          "pattern": "^https?://\\S+$",
+          "title": "Base Url",
+          "type": "string"
+        },
+        "key_env": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Key Env",
+          "type": "string"
+        },
+        "limits": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Limits",
+          "type": "object"
+        }
+      },
+      "required": [
+        "base_url",
+        "key_env"
+      ],
+      "title": "GatewaySpec",
+      "type": "object"
+    },
+    "JudgeOverride": {
+      "additionalProperties": false,
+      "description": "Use another judge implementation for one judgement. A Langfuse judge needs the evaluator it should run.",
+      "properties": {
+        "evaluator": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evaluator"
+        },
+        "judge": {
+          "enum": [
+            "ours",
+            "langfuse",
+            "both"
+          ],
+          "title": "Judge",
+          "type": "string"
+        }
+      },
+      "required": [
+        "judge"
+      ],
+      "title": "JudgeOverride",
+      "type": "object"
+    },
+    "Judgement": {
+      "additionalProperties": false,
+      "properties": {
+        "claims": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "llm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "second_opinion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SecondOpinion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Judgement",
+      "type": "object"
+    },
+    "JudgingSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "judge": {
+          "default": "ours",
+          "enum": [
+            "ours",
+            "langfuse",
+            "both"
+          ],
+          "title": "Judge",
+          "type": "string"
+        },
+        "overrides": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JudgeOverride"
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        "sinks": {
+          "items": {
+            "enum": [
+              "s3",
+              "langfuse"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sinks",
+          "type": "array"
+        },
+        "snapshot": {
+          "default": true,
+          "title": "Snapshot",
+          "type": "boolean"
+        },
+        "source": {
+          "default": "s3",
+          "enum": [
+            "s3",
+            "langfuse"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "title": "JudgingSpec",
+      "type": "object"
+    },
+    "LangfuseSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "host_env": {
+          "default": "LANGFUSE_HOST",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Host Env",
+          "type": "string"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        }
+      },
+      "title": "LangfuseSettings",
+      "type": "object"
+    },
+    "LlmStep": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "prompt": {
+          "pattern": "^[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+$",
+          "title": "Prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "prompt"
+      ],
+      "title": "LlmStep",
+      "type": "object"
+    },
+    "ObservabilitySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "datadog_metrics": {
+          "default": false,
+          "title": "Datadog Metrics",
+          "type": "boolean"
+        },
+        "langfuse": {
+          "$ref": "#/$defs/LangfuseSettings"
+        }
+      },
+      "title": "ObservabilitySpec",
+      "type": "object"
+    },
+    "SecondOpinion": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "SecondOpinion",
+      "type": "object"
+    },
+    "TargetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "minLength": 1,
+          "title": "Environment",
+          "type": "string"
+        },
+        "max_clarifications": {
+          "default": 3,
+          "minimum": 0,
+          "title": "Max Clarifications",
+          "type": "integer"
+        },
+        "request_timeout_s": {
+          "default": 300.0,
+          "exclusiveMinimum": 0,
+          "title": "Request Timeout S",
+          "type": "number"
+        },
+        "url": {
+          "pattern": "^https?://\\S+$",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "environment",
+        "url"
+      ],
+      "title": "TargetSpec",
+      "type": "object"
+    },
+    "Thresholds": {
+      "additionalProperties": false,
+      "properties": {
+        "correctness_pass_level": {
+          "default": 4,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Correctness Pass Level",
+          "type": "integer"
+        },
+        "coverage": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Coverage",
+          "type": "number"
+        },
+        "faithfulness_supported_share": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Faithfulness Supported Share"
+        },
+        "retrieval_fact_recall_at_ctx": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieval Fact Recall At Ctx"
+        }
+      },
+      "title": "Thresholds",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A run, fully described. Two hashes decide what is comparable (see ``hashes.py``).",
+  "properties": {
+    "answerer": {
+      "$ref": "#/$defs/AnswererSpec"
+    },
+    "audit_sample": {
+      "default": 0.0,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Audit Sample",
+      "type": "number"
+    },
+    "budgets": {
+      "$ref": "#/$defs/Budgets"
+    },
+    "collect": {
+      "$ref": "#/$defs/CollectSpec"
+    },
+    "dataset": {
+      "$ref": "#/$defs/DatasetSpec"
+    },
+    "extras": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Extras",
+      "type": "array"
+    },
+    "gates": {
+      "items": {
+        "$ref": "#/$defs/Gate"
+      },
+      "title": "Gates",
+      "type": "array"
+    },
+    "gateway": {
+      "$ref": "#/$defs/GatewaySpec"
+    },
+    "judgements": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Judgement"
+      },
+      "propertyNames": {
+        "enum": [
+          "fact_coverage",
+          "fact_support",
+          "contradiction",
+          "correctness",
+          "faithfulness",
+          "contact_routing"
+        ]
+      },
+      "title": "Judgements",
+      "type": "object"
+    },
+    "judging": {
+      "$ref": "#/$defs/JudgingSpec"
+    },
+    "observability": {
+      "$ref": "#/$defs/ObservabilitySpec"
+    },
+    "pass_policy": {
+      "additionalProperties": {
+        "items": {
+          "enum": [
+            "correctness",
+            "no_contradiction",
+            "coverage",
+            "department_correct",
+            "retrieval",
+            "faithfulness"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "propertyNames": {
+        "enum": [
+          "documented",
+          "contact",
+          "mixed"
+        ]
+      },
+      "title": "Pass Policy",
+      "type": "object"
+    },
+    "profile": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
+      "title": "Profile",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "slices": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Slices",
+      "type": "array"
+    },
+    "suite": {
+      "pattern": "^[A-Za-z0-9_.-]+@[0-9]+$",
+      "title": "Suite",
+      "type": "string"
+    },
+    "target": {
+      "$ref": "#/$defs/TargetSpec"
+    },
+    "thresholds": {
+      "$ref": "#/$defs/Thresholds"
+    }
+  },
+  "required": [
+    "profile",
+    "suite",
+    "dataset",
+    "target",
+    "gateway",
+    "answerer",
+    "pass_policy"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

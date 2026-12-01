@@ -1,0 +1,69 @@
+{
+  "object": "hr.eval_trace",
+  "schema_version": 1,
+  "conversation_id": "eval-synthetic-0001",
+  "message_id": "msg-synthetic-0001",
+  "future_frame_field": "ignored",
+  "trace": {
+    "outcome": "answer",
+    "emitted_text": "SYNTHETIC: after five years of service you earn 15 vacation days per year.",
+    "state_source": "store",
+    "resolved_query": "SYNTHETIC vacation days after five years",
+    "slots": {
+      "service_years": 5
+    },
+    "chunks": [
+      {
+        "rank": 1,
+        "key": "doc-a#1",
+        "text": "SYNTHETIC passage one about vacation.",
+        "source_file_name": "policy-a.pdf",
+        "page_number": 3,
+        "relevance": 0.91,
+        "hits": [
+          {
+            "round_id": 1,
+            "query_id": 1,
+            "rank": 1,
+            "raw_score": 0.8
+          }
+        ],
+        "future_chunk_field": true
+      },
+      {
+        "rank": 2,
+        "key": "doc-b#4",
+        "text": "SYNTHETIC passage two about carry-over.",
+        "source_file_name": "policy-b.pdf"
+      }
+    ],
+    "finalize_context_count": 1,
+    "queries": [
+      {
+        "query_id": 1,
+        "round_id": 1,
+        "query": "SYNTHETIC vacation days",
+        "hit_count": 2
+      }
+    ],
+    "references": [
+      {
+        "key": "doc-a#1"
+      }
+    ],
+    "llm_calls": [
+      {
+        "name": "finalize",
+        "input_tokens": 100,
+        "output_tokens": 20
+      }
+    ],
+    "latency_ms": 812.5,
+    "app_version": "synthetic-1",
+    "events": [
+      {
+        "name": "finalize_done"
+      }
+    ]
+  }
+}

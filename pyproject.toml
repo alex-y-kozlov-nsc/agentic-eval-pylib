@@ -1,0 +1,93 @@
+[project]
+name = "agentic-eval-pylib"
+version = "0.1.0"
+description = "Shared library of agentic-eval: contracts, store, state, model and Langfuse access, statistics"
+readme = "README.md"
+requires-python = ">=3.12"
+keywords = ["evaluation", "llm", "rag", "langfuse", "strands"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Private :: Do Not Upload",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Typing :: Typed",
+]
+# The core is the contracts and the pure functions. Everything that talks to a service is an extra, so an image carries
+# only what it uses.
+dependencies = [
+  "pydantic>=2.7,<3",
+]
+
+[project.scripts]
+agentic-eval = "agentic_eval_pylib.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/alex-y-kozlov-nsc/agentic-eval-pylib"
+
+[project.optional-dependencies]
+s3 = ["boto3>=1.34"]
+redis = ["redis>=5"]
+otel = [
+  "opentelemetry-sdk>=1.27",
+  "opentelemetry-exporter-otlp-proto-http>=1.27",
+]
+langfuse = ["langfuse>=5.2.0,<5.3", "httpx>=0.27"]
+profile = ["pyyaml>=6,<7"]
+excel = ["openpyxl>=3.1"]
+strands = [
+  "httpx>=0.27",
+  "strands-agents[openai,otel]>=1.68.0",
+  "strands-agents-evals[otel]>=1.13.2",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0.0",
+  "ruff>=0.6.0",
+  "mypy>=1.10.0",
+  "boto3>=1.34",
+  "redis>=5",
+  "moto[s3,server]>=5.0",
+  "fakeredis[lua]>=2.30",
+  "pyyaml>=6,<7",
+  "types-PyYAML>=6",
+  "httpx>=0.27",
+  "strands-agents[openai,otel]>=1.68.0",
+  "langfuse>=5.2.0,<5.3",
+  "openpyxl>=3.1",
+  "types-openpyxl>=3.1",
+  "opentelemetry-sdk>=1.27",
+  "opentelemetry-exporter-otlp-proto-http>=1.27",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentic_eval_pylib"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "moto", "moto.*", "fakeredis", "fakeredis.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# G: lazy logging (no f-strings or % in logging calls). T20: no print() in the library. Explicit annotations are enforced
+# by strict mypy.
+select = ["E", "F", "I", "UP", "B", "G", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501"]  # test data and assertions read better on one line

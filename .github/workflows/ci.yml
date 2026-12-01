@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    # Default: GitHub-hosted runner. For a private runner that already has mise and uv
+    # preinstalled, set the repository variables CI_RUNS_ON (runner label) and
+    # CI_TOOLS_PREINSTALLED=true.
+    runs-on: ${{ vars.CI_RUNS_ON || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # GitHub-hosted runners have neither mise nor uv.
+      - name: Install mise
+        if: ${{ vars.CI_TOOLS_PREINSTALLED != 'true' }}
+        uses: jdx/mise-action@v5
+
+      - name: Install uv
+        if: ${{ vars.CI_TOOLS_PREINSTALLED != 'true' }}
+        uses: astral-sh/setup-uv@v10.3.3
+
+      # Idempotent: a no-op where mise-action already installed the pinned runtime.
+      - name: Install pinned runtime (mise.toml)
+        run: mise install
+
+      # Same command surface as local; strict lock handling (--locked, never rewrites uv.lock).
+      - name: Check lock is current
+        run: mise exec -- make lock-check
+
+      - name: Install dependencies from lock
+        run: mise exec -- make ci-setup
+
+      - name: Doctor
+        run: make doctor
+
+      - name: Lint
+        run: make lint
+
+      - name: Lint logging rules
+        run: make lint-logs
+
+      - name: Test
+        run: make test
+
+      - name: Build
+        run: make build

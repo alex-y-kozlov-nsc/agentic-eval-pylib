@@ -1,0 +1,80 @@
+# A full profile of the HR suite, the example of configuration-and-data.md. Illustrative: the calibration ids are placeholders
+# until the calibration run of story 17 produces real records. No secrets here, only the names of environment variables.
+profile: hr-full
+suite: hr-documents@1
+dataset: {name: hr-golden, version: "2026-11-20-corrected"}
+
+target:
+  environment: test
+  url: http://localhost:8000/chat/completions
+  request_timeout_s: 300
+  max_clarifications: 3
+
+collect:
+  concurrency: 2
+  trajectory_source: sse_eval_trace
+
+judging:
+  judge: ours
+  source: s3
+  snapshot: true
+  sinks: [s3, langfuse]
+  overrides:
+    helpfulness: {judge: langfuse, evaluator: hr-helpfulness@1}
+
+gateway:
+  base_url: http://nsiq-llm-proxy.nsiq-feature2.svc.cluster.local:4000
+  key_env: HR_EVAL_LITELLM_KEY
+  limits: {strands-decider-e4b: 1, strands-decider-12b: 1, claude-sonnet-4.5: 4}
+
+answerer:
+  options: {tier: decision, model: strands-decider-e4b, band: [0.3, 0.7]}
+  values: {tier: llm, model: claude-haiku-4.5, prompt: answerer@2}
+
+judgements:
+  fact_coverage:
+    decision: {model: strands-decider-12b, form: noul, calibration: cal-coverage-12b-r1, band: [0.15, 0.85]}
+    llm: {model: claude-sonnet-4.5, prompt: judge_coverage@3}
+  fact_support:
+    decision: {model: strands-decider-12b, form: noul, calibration: cal-support-12b-r1, band: [0.15, 0.85]}
+    llm: {model: claude-sonnet-4.5, prompt: judge_fact_support@2}
+  contradiction:
+    decision: {model: strands-decider-e4b, form: noul, calibration: cal-contra-e4b-r1, band: [0.1, 0.8]}
+    second_opinion: {model: strands-decider-31b-4bit}
+    llm: {model: claude-sonnet-4.5, prompt: judge_contradiction@1}
+  correctness:
+    decision: {model: strands-decider-e4b, form: scale, levels: 5, calibration: cal-correct-e4b-r1, band: [0.0, 0.6]}
+    llm: {model: claude-sonnet-4.5, prompt: judge_correctness@1}
+  faithfulness:
+    claims: {model: claude-sonnet-4.5, prompt: judge_claims@1}
+    decision: {model: strands-decider-12b, form: noul, calibration: cal-claims-12b-r1, band: [0.15, 0.85]}
+    llm: {model: claude-sonnet-4.5, prompt: judge_claim_support@1}
+  contact_routing:
+    decision: {model: strands-decider-e4b, form: choice, calibration: cal-contact-e4b-r1, band: [0.0, 0.7]}
+    llm: {model: claude-sonnet-4.5, prompt: judge_contact@1}
+
+extras: [helpfulness]
+audit_sample: 0.05
+
+thresholds:
+  correctness_pass_level: 4
+  coverage: 0.8
+  retrieval_fact_recall_at_ctx: 0.8
+  faithfulness_supported_share: 0.9
+
+pass_policy:
+  documented: [correctness, no_contradiction, coverage]
+  contact: [correctness, no_contradiction, department_correct]
+  mixed: [correctness, no_contradiction, coverage, department_correct]
+
+slices: [overall, single_turn, multi_turn, persona, answer_type, topic]
+
+gates:
+  - {metric: hr_pass.rate, min: 0.85, use: ci_lower_95}
+  - {metric: hr_pass.rate, max_drop: 0.03, against: baseline, paired: true}
+
+budgets: {llm_calls: 3000, decision_calls: 20000, wall_minutes: 120}
+
+observability:
+  langfuse: {enabled: true, host_env: LANGFUSE_HOST, project: hr-eval}
+  datadog_metrics: true

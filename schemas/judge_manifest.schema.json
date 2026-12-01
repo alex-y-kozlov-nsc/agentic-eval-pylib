@@ -1,0 +1,403 @@
+{
+  "$defs": {
+    "DatasetRef": {
+      "additionalProperties": false,
+      "properties": {
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content Hash"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "DatasetRef",
+      "type": "object"
+    },
+    "GateCheck": {
+      "additionalProperties": false,
+      "description": "One gate of the profile, evaluated after aggregation, with the interval bound it used.",
+      "properties": {
+        "bound": {
+          "default": "point",
+          "enum": [
+            "point",
+            "ci_lower_95",
+            "ci_upper_95"
+          ],
+          "title": "Bound",
+          "type": "string"
+        },
+        "comparison": {
+          "enum": [
+            "min",
+            "max",
+            "max_drop"
+          ],
+          "title": "Comparison",
+          "type": "string"
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "observed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed"
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Passed"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "comparison",
+        "threshold"
+      ],
+      "title": "GateCheck",
+      "type": "object"
+    },
+    "GateResult": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/GateCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive",
+            "unusable"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "GateResult",
+      "type": "object"
+    },
+    "ModelUse": {
+      "additionalProperties": false,
+      "description": "What one LiteLLM ``model_name`` did in a run. ``upstream_model`` is what the server reported.",
+      "properties": {
+        "calls": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Calls",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "model_name": {
+          "title": "Model Name",
+          "type": "string"
+        },
+        "output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "upstream_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upstream Model"
+        }
+      },
+      "required": [
+        "model_name"
+      ],
+      "title": "ModelUse",
+      "type": "object"
+    },
+    "ProfileRef": {
+      "additionalProperties": false,
+      "description": "Which profile a run used. The two hashes decide what is comparable: same ``judge_hash``, comparable scores.",
+      "properties": {
+        "collect_hash": {
+          "title": "Collect Hash",
+          "type": "string"
+        },
+        "judge_hash": {
+          "title": "Judge Hash",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "collect_hash",
+        "judge_hash"
+      ],
+      "title": "ProfileRef",
+      "type": "object"
+    },
+    "PromptRef": {
+      "additionalProperties": false,
+      "description": "A prompt as used by a run: its name in Langfuse, the pinned version, and the hash of the text that was used.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "source": {
+          "default": "langfuse",
+          "enum": [
+            "langfuse",
+            "fallback"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "title": "PromptRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``judgements/<judge run id>/manifest.json``: one judging run over one or more collect runs.",
+  "properties": {
+    "code_version": {
+      "default": "",
+      "title": "Code Version",
+      "type": "string"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "dataset": {
+      "$ref": "#/$defs/DatasetRef"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "gate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GateResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "judge": {
+      "default": "ours",
+      "enum": [
+        "ours",
+        "langfuse",
+        "both"
+      ],
+      "title": "Judge",
+      "type": "string"
+    },
+    "judge_run_id": {
+      "title": "Judge Run Id",
+      "type": "string"
+    },
+    "judging_error_rate": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Judging Error Rate"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelUse"
+      },
+      "title": "Models",
+      "type": "array"
+    },
+    "profile": {
+      "$ref": "#/$defs/ProfileRef"
+    },
+    "prompts": {
+      "items": {
+        "$ref": "#/$defs/PromptRef"
+      },
+      "title": "Prompts",
+      "type": "array"
+    },
+    "run_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Run Ids",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sinks": {
+      "items": {
+        "enum": [
+          "s3",
+          "langfuse"
+        ],
+        "type": "string"
+      },
+      "title": "Sinks",
+      "type": "array"
+    },
+    "source": {
+      "default": "s3",
+      "enum": [
+        "s3",
+        "langfuse"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "started_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Started At"
+    },
+    "started_by": {
+      "default": "",
+      "title": "Started By",
+      "type": "string"
+    },
+    "state": {
+      "default": "planned",
+      "enum": [
+        "planned",
+        "running",
+        "finished",
+        "stopped",
+        "failed"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "judge_run_id",
+    "run_ids",
+    "profile",
+    "dataset"
+  ],
+  "title": "JudgeManifest",
+  "type": "object"
+}

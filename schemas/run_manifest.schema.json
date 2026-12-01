@@ -1,0 +1,292 @@
+{
+  "$defs": {
+    "DatasetRef": {
+      "additionalProperties": false,
+      "properties": {
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content Hash"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "DatasetRef",
+      "type": "object"
+    },
+    "ModelUse": {
+      "additionalProperties": false,
+      "description": "What one LiteLLM ``model_name`` did in a run. ``upstream_model`` is what the server reported.",
+      "properties": {
+        "calls": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Calls",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "model_name": {
+          "title": "Model Name",
+          "type": "string"
+        },
+        "output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "upstream_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upstream Model"
+        }
+      },
+      "required": [
+        "model_name"
+      ],
+      "title": "ModelUse",
+      "type": "object"
+    },
+    "ProfileRef": {
+      "additionalProperties": false,
+      "description": "Which profile a run used. The two hashes decide what is comparable: same ``judge_hash``, comparable scores.",
+      "properties": {
+        "collect_hash": {
+          "title": "Collect Hash",
+          "type": "string"
+        },
+        "judge_hash": {
+          "title": "Judge Hash",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "collect_hash",
+        "judge_hash"
+      ],
+      "title": "ProfileRef",
+      "type": "object"
+    },
+    "PromptRef": {
+      "additionalProperties": false,
+      "description": "A prompt as used by a run: its name in Langfuse, the pinned version, and the hash of the text that was used.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "source": {
+          "default": "langfuse",
+          "enum": [
+            "langfuse",
+            "fallback"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "title": "PromptRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``runs/<run id>/manifest.json``: written at plan time and completed when the Test User finishes.",
+  "properties": {
+    "app_versions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "App Versions",
+      "type": "array"
+    },
+    "code_version": {
+      "default": "",
+      "title": "Code Version",
+      "type": "string"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "dataset": {
+      "$ref": "#/$defs/DatasetRef"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "environment": {
+      "default": "",
+      "title": "Environment",
+      "type": "string"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelUse"
+      },
+      "title": "Models",
+      "type": "array"
+    },
+    "profile": {
+      "$ref": "#/$defs/ProfileRef"
+    },
+    "prompts": {
+      "items": {
+        "$ref": "#/$defs/PromptRef"
+      },
+      "title": "Prompts",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "run_type": {
+      "enum": [
+        "smoke",
+        "full",
+        "rejudge",
+        "compare",
+        "calibration",
+        "monitor",
+        "scheduled",
+        "gate"
+      ],
+      "title": "Run Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "started_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Started At"
+    },
+    "started_by": {
+      "default": "",
+      "title": "Started By",
+      "type": "string"
+    },
+    "state": {
+      "default": "planned",
+      "enum": [
+        "planned",
+        "running",
+        "finished",
+        "stopped",
+        "failed"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "stop_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stop Reason"
+    },
+    "target_url": {
+      "default": "",
+      "title": "Target Url",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "run_id",
+    "run_type",
+    "profile",
+    "dataset"
+  ],
+  "title": "RunManifest",
+  "type": "object"
+}

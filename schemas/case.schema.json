@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "Message": {
+      "additionalProperties": false,
+      "description": "One message of a conversation, as sent to the app.",
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "Message",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One golden question with its golden answer. A row of the golden sheet.",
+  "properties": {
+    "expected_sources": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Expected Sources",
+      "type": "array"
+    },
+    "golden_answer": {
+      "minLength": 1,
+      "title": "Golden Answer",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 80,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "persona": {
+      "enum": [
+        "executive",
+        "manager",
+        "professional",
+        "craft"
+      ],
+      "title": "Persona",
+      "type": "string"
+    },
+    "prior_turns": {
+      "items": {
+        "$ref": "#/$defs/Message"
+      },
+      "title": "Prior Turns",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "topic": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Topic"
+    },
+    "user_query": {
+      "minLength": 1,
+      "title": "User Query",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "persona",
+    "user_query",
+    "golden_answer"
+  ],
+  "title": "Case",
+  "type": "object"
+}

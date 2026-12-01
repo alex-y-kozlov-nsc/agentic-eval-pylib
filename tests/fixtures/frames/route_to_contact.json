@@ -1,0 +1,14 @@
+{
+  "object": "hr.eval_trace",
+  "schema_version": 1,
+  "conversation_id": "eval-synthetic-0001",
+  "message_id": "msg-synthetic-0001",
+  "trace": {
+    "outcome": "route_to_contact",
+    "emitted_text": "SYNTHETIC: please contact the Benefits Service Center.",
+    "deflection": {
+      "department": "Benefits Service Center"
+    },
+    "latency_ms": 450.0
+  }
+}

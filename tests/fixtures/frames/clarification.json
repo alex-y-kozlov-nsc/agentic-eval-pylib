@@ -1,0 +1,22 @@
+{
+  "object": "hr.eval_trace",
+  "schema_version": 1,
+  "conversation_id": "eval-synthetic-0001",
+  "message_id": "msg-synthetic-0001",
+  "trace": {
+    "outcome": "clarification",
+    "emitted_text": "SYNTHETIC: are you an agreement or a non-agreement employee?",
+    "state_source": "none",
+    "clarification": {
+      "question": "SYNTHETIC: are you an agreement or a non-agreement employee?",
+      "options": [
+        "Agreement",
+        "Non-agreement"
+      ],
+      "dimension": "employee_type",
+      "thread_clarifications": 1
+    },
+    "latency_ms": 300.0,
+    "app_version": "synthetic-1"
+  }
+}
