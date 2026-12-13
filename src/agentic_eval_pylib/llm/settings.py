@@ -51,6 +51,11 @@ class GatewaySettings:
         if not key:
             raise MissingKey(f"the gateway key is not set: export the environment variable {key_env}")
         return cls(
-            base_url=base_url, key_env=key_env, key=key, limits=dict(limits or {}),
-            timeout_s=timeout_s, max_attempts=max_attempts, retry_base_delay_s=retry_base_delay_s,
+            base_url=base_url,
+            key_env=key_env,
+            key=key,
+            limits=dict(limits or {}),
+            timeout_s=timeout_s,
+            max_attempts=max_attempts,
+            retry_base_delay_s=retry_base_delay_s,
         )

@@ -43,10 +43,14 @@ async def run(workbook: Path, model: str, concurrency: int, settings: GatewaySet
         facts = store.read_reference_facts(NAME, VERSION)
         counts: list[int] = [len(f.facts) for f in facts]
         types: Counter[str] = Counter(f.answer_type for f in facts)
-        sys.stdout.write(f"cases {imported.dataset.case_count}: extracted {len(result.extracted)}, "
-                         f"failed {len(result.failed)} {dict(result.failed) if result.failed else ''}\n")
+        sys.stdout.write(
+            f"cases {imported.dataset.case_count}: extracted {len(result.extracted)}, "
+            f"failed {len(result.failed)} {dict(result.failed) if result.failed else ''}\n"
+        )
         if counts:
-            sys.stdout.write(f"facts per case: min {min(counts)}, median {statistics.median(counts)}, max {max(counts)}\n")
+            sys.stdout.write(
+                f"facts per case: min {min(counts)}, median {statistics.median(counts)}, max {max(counts)}\n"
+            )
         sys.stdout.write(f"answer types: {dict(types)}\n")
         with_department: int = sum(1 for f in facts if f.expected_department)
         needs_department: int = sum(1 for f in facts if f.answer_type != "documented")

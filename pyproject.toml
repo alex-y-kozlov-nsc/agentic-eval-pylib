@@ -53,6 +53,7 @@ dev = [
   "types-PyYAML>=6",
   "httpx>=0.27",
   "strands-agents[openai,otel]>=1.68.0",
+  "strands-agents-evals[otel]>=1.13.2",
   "langfuse>=5.2.0,<5.3",
   "openpyxl>=3.1",
   "types-openpyxl>=3.1",
@@ -70,6 +71,10 @@ packages = ["src/agentic_eval_pylib"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[[tool.mypy.overrides]]
+module = ["strands_evals", "strands_evals.*"]
+ignore_missing_imports = true
 
 [tool.mypy]
 strict = true

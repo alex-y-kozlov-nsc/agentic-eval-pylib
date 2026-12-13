@@ -16,7 +16,6 @@ and columns, never cell text.
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -31,11 +30,19 @@ from .._xlsx import cell_text, header_key
 from ..contracts import Case, DatasetVersion, Fact, ReferenceFacts
 from ..contracts.base import safe_errors
 from ..contracts.dataset import AnswerType
+from ..sampling import select_sample
 from ..store import Store
 from .guards import ANSWER_TYPES
 
 REVIEW_COLUMNS: tuple[str, ...] = (
-    "case id", "user query", "golden answer", "answer type", "expected department", "fact id", "fact", "delete",
+    "case id",
+    "user query",
+    "golden answer",
+    "answer type",
+    "expected department",
+    "fact id",
+    "fact",
+    "delete",
 )
 _WIDTHS: tuple[int, ...] = (16, 40, 60, 12, 24, 8, 70, 8)
 
@@ -57,15 +64,6 @@ class ImportSummary:
     edited: int
     deleted: int
     added: int
-
-
-def select_sample(case_ids: Iterable[str], n: int, seed: int = 7) -> list[str]:
-    """``n`` case ids, the same ones for the same seed: ranked by the hash of seed and id, returned in id order."""
-
-    ranked: list[str] = sorted(
-        set(case_ids), key=lambda i: hashlib.sha256(f"{seed}:{i}".encode()).hexdigest()
-    )
-    return sorted(ranked[: max(n, 0)])
 
 
 def _facts_by_case(store: Store, name: str, version: str) -> dict[str, ReferenceFacts]:
@@ -108,10 +106,18 @@ def export_review_sheet(
         entry: ReferenceFacts = facts[case_id]
         live: list[Fact] = [f for f in entry.facts if f.review != "deleted"] or [Fact.model_construct(id="", text="")]
         for fact in live:
-            sheet.append([
-                case.id, case.user_query, case.golden_answer, entry.answer_type, entry.expected_department or "",
-                fact.id, fact.text, "",
-            ])
+            sheet.append(
+                [
+                    case.id,
+                    case.user_query,
+                    case.golden_answer,
+                    entry.answer_type,
+                    entry.expected_department or "",
+                    fact.id,
+                    fact.text,
+                    "",
+                ]
+            )
             rows += 1
     for column, width in zip("ABCDEFGH", _WIDTHS, strict=True):
         sheet.column_dimensions[column].width = width
@@ -180,14 +186,15 @@ def import_review_sheet(
         facts[case_id] = entry
     store.write_reference_facts(name, version, [facts[i] for i in cases if i in facts])
     return ImportSummary(
-        cases=tuple(updated), accepted=counts["accepted"], edited=counts["edited"], deleted=counts["deleted"],
+        cases=tuple(updated),
+        accepted=counts["accepted"],
+        edited=counts["edited"],
+        deleted=counts["deleted"],
         added=counts["added"],
     )
 
 
-def _agreed(
-    path: Path, case_id: str, rows: list[dict[str, str]], column: str, current: str, fold: Any
-) -> str:
+def _agreed(path: Path, case_id: str, rows: list[dict[str, str]], column: str, current: str, fold: Any) -> str:
     """The one value the rows of a case give for ``column``; blank cells (new rows) inherit it. Disagreement raises."""
 
     values: set[str] = {fold(row[column]) for row in rows if row[column]}
@@ -197,7 +204,12 @@ def _agreed(
 
 
 def _apply_case(
-    path: Path, case_id: str, entry: ReferenceFacts, rows: list[dict[str, str]], reviewer: str, when: datetime,
+    path: Path,
+    case_id: str,
+    entry: ReferenceFacts,
+    rows: list[dict[str, str]],
+    reviewer: str,
+    when: datetime,
     counts: dict[str, int],
 ) -> ReferenceFacts:
     answer_type: str = _agreed(path, case_id, rows, "answer type", entry.answer_type, str.lower)
@@ -252,10 +264,13 @@ def _apply_case(
     result.sort(key=lambda f: int(f.id[1:]))
     try:
         return ReferenceFacts.model_validate(
-            entry.model_dump() | {
+            entry.model_dump()
+            | {
                 "answer_type": cast(AnswerType, answer_type),
                 "expected_department": department if answer_type != "documented" else None,
-                "facts": [f.model_dump() for f in result], "reviewed": True, "reviewed_by": reviewer,
+                "facts": [f.model_dump() for f in result],
+                "reviewed": True,
+                "reviewed_by": reviewer,
                 "reviewed_at": when,
             }
         )
@@ -264,7 +279,12 @@ def _apply_case(
 
 
 def accept_cases(
-    store: Store, name: str, version: str, case_ids: Iterable[str], *, reviewer: str,
+    store: Store,
+    name: str,
+    version: str,
+    case_ids: Iterable[str],
+    *,
+    reviewer: str,
     reviewed_at: datetime | None = None,
 ) -> int:
     """Accept the extraction as it is for these cases: every live fact becomes ``accepted`` and the case reviewed.
@@ -287,10 +307,16 @@ def accept_cases(
         entry: ReferenceFacts = facts[case_id]
         if entry.reviewed or case_id in dataset.excluded:
             continue
-        facts[case_id] = entry.model_copy(update={
-            "facts": [f if f.review == "deleted" else f.model_copy(update={"review": "accepted"}) for f in entry.facts],
-            "reviewed": True, "reviewed_by": reviewer, "reviewed_at": when,
-        })
+        facts[case_id] = entry.model_copy(
+            update={
+                "facts": [
+                    f if f.review == "deleted" else f.model_copy(update={"review": "accepted"}) for f in entry.facts
+                ],
+                "reviewed": True,
+                "reviewed_by": reviewer,
+                "reviewed_at": when,
+            }
+        )
         accepted += 1
     order: dict[str, int] = {c.id: n for n, c in enumerate(store.read_cases(name, version))}
     store.write_reference_facts(name, version, sorted(facts.values(), key=lambda f: order[f.case_id]))

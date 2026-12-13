@@ -64,7 +64,8 @@
                 "in_band",
                 "disagreement",
                 "no_calibration",
-                "generative"
+                "generative",
+                "unavailable"
               ],
               "type": "string"
             },
@@ -241,6 +242,18 @@
           ],
           "default": null,
           "title": "Rubric"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
         },
         "status": {
           "default": "ok",

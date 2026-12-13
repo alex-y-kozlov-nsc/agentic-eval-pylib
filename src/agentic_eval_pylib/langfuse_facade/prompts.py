@@ -101,8 +101,13 @@ class PromptResolver:
         if not isinstance(text, str):
             raise LangfuseError(f"prompt {name} is not a text prompt")
         return ResolvedPrompt(
-            name=name, text=text, sha256=text_hash(text), source="langfuse", version=int(fetched.version),
-            label=None if version is not None else label, config=dict(fetched.config or {}),
+            name=name,
+            text=text,
+            sha256=text_hash(text),
+            source="langfuse",
+            version=int(fetched.version),
+            label=None if version is not None else label,
+            config=dict(fetched.config or {}),
         )
 
     def pin(self, name: str, *, label: str = PRODUCTION_LABEL) -> ResolvedPrompt:
@@ -120,7 +125,12 @@ class PromptResolver:
         return pinned
 
     def publish(
-        self, name: str, text: str, *, labels: tuple[str, ...] = (), commit_message: str | None = None,
+        self,
+        name: str,
+        text: str,
+        *,
+        labels: tuple[str, ...] = (),
+        commit_message: str | None = None,
         config: Mapping[str, Any] | None = None,
     ) -> ResolvedPrompt:
         """Create a new version of a text prompt, with the given labels. Used to seed prompts from the image copies."""
@@ -128,12 +138,21 @@ class PromptResolver:
         if not text.strip():
             raise ValueError("the prompt text must not be empty")
         created: Any = self._client.create_prompt(
-            name=name, prompt=text, labels=list(labels), type="text", config=dict(config or {}),
+            name=name,
+            prompt=text,
+            labels=list(labels),
+            type="text",
+            config=dict(config or {}),
             commit_message=commit_message,
         )
         return ResolvedPrompt(
-            name=name, text=text, sha256=text_hash(text), source="langfuse", version=int(created.version),
-            label=labels[0] if labels else None, config=dict(config or {}),
+            name=name,
+            text=text,
+            sha256=text_hash(text),
+            source="langfuse",
+            version=int(created.version),
+            label=labels[0] if labels else None,
+            config=dict(config or {}),
         )
 
     def set_label(self, name: str, version: int, label: str) -> None:

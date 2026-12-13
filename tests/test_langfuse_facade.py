@@ -46,8 +46,7 @@ def fake() -> Iterator[FakeLangfuse]:
 
 def settings_for(fake: FakeLangfuse, **kw: Any) -> LangfuseSettings:
     return LangfuseSettings.from_env(
-        host=fake.url, public_key_env=PK_ENV, secret_key_env=SK_ENV,
-        environ={PK_ENV: fake.public_key, SK_ENV: SK}, **kw
+        host=fake.url, public_key_env=PK_ENV, secret_key_env=SK_ENV, environ={PK_ENV: fake.public_key, SK_ENV: SK}, **kw
     )
 
 
@@ -55,8 +54,9 @@ def settings_for(fake: FakeLangfuse, **kw: Any) -> LangfuseSettings:
 
 
 def test_settings_read_the_named_variables_and_hide_the_keys() -> None:
-    s = LangfuseSettings.from_env(host="http://x/", public_key_env=PK_ENV, secret_key_env=SK_ENV,
-                                  environ={PK_ENV: PK, SK_ENV: SK})
+    s = LangfuseSettings.from_env(
+        host="http://x/", public_key_env=PK_ENV, secret_key_env=SK_ENV, environ={PK_ENV: PK, SK_ENV: SK}
+    )
     assert s.base_url == "http://x"
     assert PK not in repr(s) and SK not in repr(s) and SK not in str(s)
 
@@ -72,8 +72,13 @@ def test_a_missing_key_names_only_the_variable() -> None:
 
 def test_the_host_comes_from_the_argument_or_the_environment() -> None:
     env = {PK_ENV: PK, SK_ENV: SK, "LANGFUSE_HOST": "http://shared.example"}
-    assert LangfuseSettings.from_env(public_key_env=PK_ENV, secret_key_env=SK_ENV, environ=env).host == "http://shared.example"
-    local = LangfuseSettings.from_env(host="http://localhost:3000", public_key_env=PK_ENV, secret_key_env=SK_ENV, environ=env)
+    assert (
+        LangfuseSettings.from_env(public_key_env=PK_ENV, secret_key_env=SK_ENV, environ=env).host
+        == "http://shared.example"
+    )
+    local = LangfuseSettings.from_env(
+        host="http://localhost:3000", public_key_env=PK_ENV, secret_key_env=SK_ENV, environ=env
+    )
     assert local.host == "http://localhost:3000"
     with pytest.raises(ValueError, match="LANGFUSE_HOST"):
         LangfuseSettings.from_env(public_key_env=PK_ENV, secret_key_env=SK_ENV, environ={PK_ENV: PK, SK_ENV: SK})
@@ -104,8 +109,12 @@ def test_make_client_uses_the_settings(fake: FakeLangfuse) -> None:
 
 
 def test_a_wrong_key_does_not_authenticate(fake: FakeLangfuse) -> None:
-    wrong = LangfuseSettings.from_env(host=fake.url, public_key_env=PK_ENV, secret_key_env=SK_ENV,
-                                      environ={PK_ENV: fake.public_key, SK_ENV: "sk-lf-wrong"})
+    wrong = LangfuseSettings.from_env(
+        host=fake.url,
+        public_key_env=PK_ENV,
+        secret_key_env=SK_ENV,
+        environ={PK_ENV: fake.public_key, SK_ENV: "sk-lf-wrong"},
+    )
     client = make_client(wrong, tracing_enabled=False)
     try:
         assert client.auth_check() is False
@@ -226,7 +235,12 @@ def test_missing_prompt_without_a_copy_is_unavailable(fake: FakeLangfuse) -> Non
 
 def test_fallback_when_the_prompt_does_not_exist(fake: FakeLangfuse) -> None:
     got = resolver_for(fake, {"hr.absent": "packaged copy"}).resolve("hr.absent")
-    assert (got.source, got.version, got.text, got.sha256) == ("fallback", None, "packaged copy", text_hash("packaged copy"))
+    assert (got.source, got.version, got.text, got.sha256) == (
+        "fallback",
+        None,
+        "packaged copy",
+        text_hash("packaged copy"),
+    )
     assert got.ref().source == "fallback" and got.ref().version is None
 
 
@@ -299,8 +313,13 @@ def test_wait_for_ingestion_polls_until_the_spans_arrive(fake: FakeLangfuse) -> 
     fake.hide_observations_for_reads = 2
     clock = Clock()
     got = wait_for_ingestion(
-        fake.client(tracing_enabled=False), trace_id=TRACE, expected=3, timeout_s=60, poll_s=2,
-        sleep=clock.sleep, clock=clock,
+        fake.client(tracing_enabled=False),
+        trace_id=TRACE,
+        expected=3,
+        timeout_s=60,
+        poll_s=2,
+        sleep=clock.sleep,
+        clock=clock,
     )
     assert got.complete and got.polls == 3 and len(got.observations) == 3 and got.waited_s == 4
 
@@ -309,8 +328,13 @@ def test_wait_for_ingestion_times_out_with_what_it_has(fake: FakeLangfuse) -> No
     fake.add_observation(TRACE, name="only")
     clock = Clock()
     got = wait_for_ingestion(
-        fake.client(tracing_enabled=False), trace_id=TRACE, expected=3, timeout_s=10, poll_s=2,
-        sleep=clock.sleep, clock=clock,
+        fake.client(tracing_enabled=False),
+        trace_id=TRACE,
+        expected=3,
+        timeout_s=10,
+        poll_s=2,
+        sleep=clock.sleep,
+        clock=clock,
     )
     assert not got.complete and len(got.observations) == 1 and got.waited_s <= 10 and got.polls >= 2
 
@@ -319,8 +343,11 @@ def test_wait_for_ingestion_with_a_predicate(fake: FakeLangfuse) -> None:
     fake.add_observation(TRACE, name="case", isRootObservation=True)
     clock = Clock()
     got = wait_for_ingestion(
-        fake.client(tracing_enabled=False), trace_id=TRACE,
-        is_complete=lambda rows: any(r.get("isRootObservation") for r in rows), sleep=clock.sleep, clock=clock,
+        fake.client(tracing_enabled=False),
+        trace_id=TRACE,
+        is_complete=lambda rows: any(r.get("isRootObservation") for r in rows),
+        sleep=clock.sleep,
+        clock=clock,
     )
     assert got.complete and got.polls == 1
 
@@ -345,8 +372,12 @@ def test_rest_connections_and_evaluators(fake: FakeLangfuse) -> None:
 
 
 def test_rest_maps_errors_without_the_body_or_the_keys(fake: FakeLangfuse) -> None:
-    wrong = LangfuseSettings.from_env(host=fake.url, public_key_env=PK_ENV, secret_key_env=SK_ENV,
-                                      environ={PK_ENV: fake.public_key, SK_ENV: "sk-lf-wrong"})
+    wrong = LangfuseSettings.from_env(
+        host=fake.url,
+        public_key_env=PK_ENV,
+        secret_key_env=SK_ENV,
+        environ={PK_ENV: fake.public_key, SK_ENV: "sk-lf-wrong"},
+    )
     with pytest.raises(LangfuseAuthError) as caught:
         LangfuseRest(wrong).list_evaluators()
     text = str(caught.value)
@@ -363,7 +394,8 @@ def test_rest_maps_errors_without_the_body_or_the_keys(fake: FakeLangfuse) -> No
 
 
 def test_rest_unreachable() -> None:
-    closed = LangfuseSettings.from_env(host="http://127.0.0.1:1", public_key_env=PK_ENV, secret_key_env=SK_ENV,
-                                       environ={PK_ENV: PK, SK_ENV: SK})
+    closed = LangfuseSettings.from_env(
+        host="http://127.0.0.1:1", public_key_env=PK_ENV, secret_key_env=SK_ENV, environ={PK_ENV: PK, SK_ENV: SK}
+    )
     with pytest.raises(LangfuseError, match="could not reach"):
         LangfuseRest(closed).list_evaluators()

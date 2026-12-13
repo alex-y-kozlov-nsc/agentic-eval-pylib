@@ -57,8 +57,11 @@ def raw_workbook(tmp_path: Path, rows: list[list[object]], name: str = "raw.xlsx
 def review_all(store: Store, version: str, *, skip: set[str] = frozenset()) -> None:  # type: ignore[assignment]
     facts = [
         ReferenceFacts(
-            case_id=c.id, golden_answer_hash=c.golden_answer_hash, answer_type="documented",
-            facts=[Fact(id="f1", text="SYNTHETIC fact", review="accepted")], reviewed=True,
+            case_id=c.id,
+            golden_answer_hash=c.golden_answer_hash,
+            answer_type="documented",
+            facts=[Fact(id="f1", text="SYNTHETIC fact", review="accepted")],
+            reviewed=True,
         )
         for c in store.read_cases(NAME, version)
         if c.id not in skip
@@ -95,15 +98,19 @@ def test_a_case_without_an_id_is_named_after_its_row(tmp_path: Path) -> None:
 
 
 def test_headers_match_without_case_or_extra_spaces_and_blank_rows_are_skipped(tmp_path: Path) -> None:
-    path = raw_workbook(tmp_path, [
-        ["  User  Query ", "PERSONA", "Golden Answer", "Topic"],
-        ["SYNTHETIC  q   one", "Craft", "SYNTHETIC a", "leave"],
-        [None, None, None, None],
-        ["SYNTHETIC q two", "executive", "SYNTHETIC b", None],
-    ])
+    path = raw_workbook(
+        tmp_path,
+        [
+            ["  User  Query ", "PERSONA", "Golden Answer", "Topic"],
+            ["SYNTHETIC  q   one", "Craft", "SYNTHETIC a", "leave"],
+            [None, None, None, None],
+            ["SYNTHETIC q two", "executive", "SYNTHETIC b", None],
+        ],
+    )
     cases = load_cases(path)
     assert [(c.id, c.persona, c.user_query, c.topic) for c in cases] == [
-        ("row-2", "craft", "SYNTHETIC q one", "leave"), ("row-4", "executive", "SYNTHETIC q two", None),
+        ("row-2", "craft", "SYNTHETIC q one", "leave"),
+        ("row-4", "executive", "SYNTHETIC q two", None),
     ]
 
 
@@ -117,8 +124,10 @@ def test_headers_match_without_case_or_extra_spaces_and_blank_rows_are_skipped(t
         ([["user query", "persona", "golden answer"], ["q", "wizard", "a"]], "row 2: unknown persona"),
         ([["user query", "persona", "golden answer"], ["q", "manager", ""]], "row 2: empty golden answer"),
         ([["user query", "persona", "golden answer", "id"], ["q", "manager", "a", "bad id!"]], "row 2: id"),
-        ([["user query", "persona", "golden answer", "id"], ["q", "manager", "a", "x"], ["q", "manager", "a", "x"]],
-         "row 3: duplicate id"),
+        (
+            [["user query", "persona", "golden answer", "id"], ["q", "manager", "a", "x"], ["q", "manager", "a", "x"]],
+            "row 3: duplicate id",
+        ),
     ],
 )
 def test_bad_sheets_are_refused_with_a_row_and_a_column(tmp_path: Path, rows: list[list[object]], message: str) -> None:
@@ -142,7 +151,9 @@ def test_load_change_log(tmp_path: Path) -> None:
     path = workbook(tmp_path, change_log=[("1", "SYNTHETIC reason a"), ("2", "SYNTHETIC reason b"), ("2", "another")])
     changes = load_change_log(path)
     assert [(c.case_id, c.kind, c.reason) for c in changes] == [
-        ("1", "changed", "SYNTHETIC reason a"), ("2", "changed", "SYNTHETIC reason b"), ("2", "changed", "another"),
+        ("1", "changed", "SYNTHETIC reason a"),
+        ("2", "changed", "SYNTHETIC reason b"),
+        ("2", "changed", "another"),
     ]
 
 
@@ -238,22 +249,45 @@ def test_freeze_needs_reviewed_facts_or_an_exclusion(store: Store, tmp_path: Pat
 def test_unreviewed_facts_do_not_count(store: Store, tmp_path: Path) -> None:
     import_draft(store, workbook(tmp_path, count=2), "v1")
     cases = store.read_cases(NAME, "v1")
-    store.write_reference_facts(NAME, "v1", [
-        ReferenceFacts(case_id=c.id, golden_answer_hash=c.golden_answer_hash, answer_type="documented",
-                       facts=[Fact(id="f1", text="SYNTHETIC")], reviewed=False)
-        for c in cases
-    ])
+    store.write_reference_facts(
+        NAME,
+        "v1",
+        [
+            ReferenceFacts(
+                case_id=c.id,
+                golden_answer_hash=c.golden_answer_hash,
+                answer_type="documented",
+                facts=[Fact(id="f1", text="SYNTHETIC")],
+                reviewed=False,
+            )
+            for c in cases
+        ],
+    )
     assert review_status(store, NAME, "v1").missing == ("1", "2")
 
 
 def test_facts_for_an_older_answer_are_stale(store: Store, tmp_path: Path) -> None:
     import_draft(store, workbook(tmp_path, count=2), "v1")
-    store.write_reference_facts(NAME, "v1", [
-        ReferenceFacts(case_id="1", golden_answer_hash="0" * 16, answer_type="documented",
-                       facts=[Fact(id="f1", text="SYNTHETIC")], reviewed=True),
-        ReferenceFacts(case_id="2", golden_answer_hash=store.read_cases(NAME, "v1")[1].golden_answer_hash,
-                       answer_type="documented", facts=[Fact(id="f1", text="SYNTHETIC")], reviewed=True),
-    ])
+    store.write_reference_facts(
+        NAME,
+        "v1",
+        [
+            ReferenceFacts(
+                case_id="1",
+                golden_answer_hash="0" * 16,
+                answer_type="documented",
+                facts=[Fact(id="f1", text="SYNTHETIC")],
+                reviewed=True,
+            ),
+            ReferenceFacts(
+                case_id="2",
+                golden_answer_hash=store.read_cases(NAME, "v1")[1].golden_answer_hash,
+                answer_type="documented",
+                facts=[Fact(id="f1", text="SYNTHETIC")],
+                reviewed=True,
+            ),
+        ],
+    )
     status = review_status(store, NAME, "v1")
     assert status.stale == ("1",) and status.reviewed == 1 and not status.complete
     with pytest.raises(NotReviewed) as caught:
@@ -329,12 +363,20 @@ def test_the_corrected_version_links_to_its_parent_and_records_the_log(store: St
     log = [("2", "SYNTHETIC wrong deadline"), ("5", "SYNTHETIC wrong amount"), ("5", "SYNTHETIC wrong unit")]
     path = corrected_workbook(tmp_path, {"2": "SYNTHETIC new answer 2", "5": "SYNTHETIC new answer 5"}, log)
     result = import_workbook(
-        store, path, name=NAME, version="v2", created_by="tester", created_at=WHEN, parent_version="v1",
+        store,
+        path,
+        name=NAME,
+        version="v2",
+        created_by="tester",
+        created_at=WHEN,
+        parent_version="v1",
         change_log_sheet="Change Log",
     )
     assert result.dataset.parent_version == "v1" and result.dataset.status == "draft"
     assert [(c.case_id, c.reason) for c in store.read_changes(NAME, "v2")] == [
-        ("2", "SYNTHETIC wrong deadline"), ("5", "SYNTHETIC wrong amount"), ("5", "SYNTHETIC wrong unit"),
+        ("2", "SYNTHETIC wrong deadline"),
+        ("5", "SYNTHETIC wrong amount"),
+        ("5", "SYNTHETIC wrong unit"),
     ]  # 3 rows, 2 cases
     assert result.diff is not None and result.diff.changed == ("2", "5") and len(result.diff.unchanged) == 8
     assert diff_versions(store, NAME, "v1", "v2") == result.diff
@@ -344,8 +386,9 @@ def test_a_change_log_that_disagrees_with_the_difference_is_refused(store: Store
     frozen_parent(store, tmp_path)
     path = corrected_workbook(tmp_path, {"2": "SYNTHETIC new answer 2"}, [("7", "SYNTHETIC not changed")])
     with pytest.raises(ChangeLogMismatch) as caught:
-        import_workbook(store, path, name=NAME, version="v2", created_by="t", parent_version="v1",
-                        change_log_sheet="Change Log")
+        import_workbook(
+            store, path, name=NAME, version="v2", created_by="t", parent_version="v1", change_log_sheet="Change Log"
+        )
     assert "1 changed case(s) are not in the log (2)" in str(caught.value)
     assert "1 logged case(s) did not change (7)" in str(caught.value)
     assert "SYNTHETIC" not in str(caught.value)
@@ -359,7 +402,9 @@ def test_without_a_log_the_changes_come_from_the_difference(store: Store, tmp_pa
     path = write_synthetic_workbook(tmp_path / "next.xlsx", rows=rows)
     result = import_workbook(store, path, name=NAME, version="v2", created_by="t", parent_version="v1")
     assert [(c.case_id, c.kind) for c in store.read_changes(NAME, "v2")] == [
-        ("10", "removed"), ("11", "added"), ("4", "changed"),
+        ("10", "removed"),
+        ("11", "added"),
+        ("4", "changed"),
     ]
     assert result.diff is not None and result.diff.answer_changed == ("4",)
 
@@ -386,8 +431,14 @@ def test_the_real_workbooks_import_with_the_expected_counts(store: Store, tmp_pa
     review_all(store, "2026-11-full")
     freeze(store, NAME, "2026-11-full")
     result = import_workbook(
-        store, corrected, name=NAME, version="2026-11-20-corrected", created_by="test", created_at=WHEN,
-        parent_version="2026-11-full", change_log_sheet="Change Log",
+        store,
+        corrected,
+        name=NAME,
+        version="2026-11-20-corrected",
+        created_by="test",
+        created_at=WHEN,
+        parent_version="2026-11-full",
+        change_log_sheet="Change Log",
     )
     assert result.dataset.case_count == 144 and result.dataset.parent_version == "2026-11-full"
     assert len(store.read_changes(NAME, "2026-11-20-corrected")) == 24

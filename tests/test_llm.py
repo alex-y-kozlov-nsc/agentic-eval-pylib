@@ -44,7 +44,10 @@ def settings_for(fake: FakeLiteLLM, **kw: Any) -> GatewaySettings:
     defaults: dict[str, Any] = {"retry_base_delay_s": 0.0}
     defaults.update(kw)
     return GatewaySettings.from_env(
-        base_url=fake.url, key_env=KEY_ENV, environ={KEY_ENV: KEY}, **defaults  # type: ignore[attr-defined]
+        base_url=fake.url,
+        key_env=KEY_ENV,
+        environ={KEY_ENV: KEY},
+        **defaults,  # type: ignore[attr-defined]
     )
 
 
@@ -204,7 +207,9 @@ def test_choice_question(fake: FakeLiteLLM) -> None:
     assert result.answers == {"q": "partial"}
     assert set(result.metadata.probabilities["q"]) == {"none", "partial", "full"}
     assert fake.requests[-1]["body"]["questions"]["q"] == {
-        "type": "choice", "instructions": "How complete?", "criteria": {"none": None, "partial": None, "full": None},
+        "type": "choice",
+        "instructions": "How complete?",
+        "criteria": {"none": None, "partial": None, "full": None},
     }
 
 
@@ -250,7 +255,11 @@ def test_a_question_without_a_model_name_is_refused(fake: FakeLiteLLM) -> None:
 
 
 def scale(model: SystemOneDecisionModel, levels: list[str] | None = None) -> Any:
-    return asyncio.run(model.ask_scale(STATE, "How complete is the answer?", levels if levels is not None else ["0", "1", "2", "3", "4"]))
+    return asyncio.run(
+        model.ask_scale(
+            STATE, "How complete is the answer?", levels if levels is not None else ["0", "1", "2", "3", "4"]
+        )
+    )
 
 
 def test_ask_scale_uses_the_native_score_type(fake: FakeLiteLLM) -> None:
@@ -299,7 +308,9 @@ def test_a_scale_is_limited_like_other_asks() -> None:
 
         async def run() -> None:
             await asyncio.gather(
-                model.ask_scale(STATE, "?", ["a", "b"]), model.ask(STATE, YES_NO), model.ask_scale(STATE, "?", ["a", "b"])
+                model.ask_scale(STATE, "?", ["a", "b"]),
+                model.ask(STATE, YES_NO),
+                model.ask_scale(STATE, "?", ["a", "b"]),
             )
 
         asyncio.run(run())
@@ -388,7 +399,8 @@ def test_malformed_choice_answers(fake: FakeLiteLLM, answer: dict[str, Any]) -> 
 def test_rounded_probabilities_are_accepted(fake: FakeLiteLLM) -> None:
     probabilities = {"x": 0.3333, "y": 0.3333, "z": 0.3333}  # sums to 0.9999
     fake.raw_response = {
-        "model": "m", "answers": {"q": {"type": "choice", "choice": "x", "probabilities": probabilities, "confidence": 0.3}}
+        "model": "m",
+        "answers": {"q": {"type": "choice", "choice": "x", "probabilities": probabilities, "confidence": 0.3}},
     }
     questions: dict[str, Question] = {"q": {"question": "?", "choices": ["x", "y", "z"]}}
     assert ask(SystemOneDecisionModel(settings_for(fake), "m"), questions).answers == {"q": "x"}

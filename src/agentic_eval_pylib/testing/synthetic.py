@@ -12,8 +12,13 @@ from openpyxl import Workbook
 
 CASE_HEADER: tuple[str, ...] = ("user query", "persona", "golden answer", "expected sources", "id")
 CHANGE_LOG_HEADER: tuple[str, ...] = (
-    "id", "sheet row", "user query", "original text (changed part)", "new text",
-    "evidence from UAT (thumbs-up = 1)", "why",
+    "id",
+    "sheet row",
+    "user query",
+    "original text (changed part)",
+    "new text",
+    "evidence from UAT (thumbs-up = 1)",
+    "why",
 )
 
 
@@ -61,9 +66,7 @@ def write_synthetic_workbook(
     return path
 
 
-def corrected_rows(
-    rows: Sequence[Mapping[str, str]], corrections: Mapping[str, str]
-) -> list[dict[str, str]]:
+def corrected_rows(rows: Sequence[Mapping[str, str]], corrections: Mapping[str, str]) -> list[dict[str, str]]:
     """A copy of ``rows`` where the golden answer of each case id in ``corrections`` is replaced."""
 
     return [{**row, "golden answer": corrections.get(row["id"], row["golden answer"])} for row in rows]

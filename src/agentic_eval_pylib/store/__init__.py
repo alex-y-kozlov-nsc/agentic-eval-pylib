@@ -15,7 +15,14 @@ if TYPE_CHECKING:
     from .s3 import RETENTION_TAG, S3Backend
 
 __all__ = [
-    "RETENTION_TAG", "AlreadyExists", "Backend", "LocalBackend", "NotFound", "S3Backend", "Store", "StoreError",
+    "RETENTION_TAG",
+    "AlreadyExists",
+    "Backend",
+    "LocalBackend",
+    "NotFound",
+    "S3Backend",
+    "Store",
+    "StoreError",
     "layout",
 ]
 

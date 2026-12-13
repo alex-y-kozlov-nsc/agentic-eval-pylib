@@ -17,7 +17,6 @@ import hashlib
 from pathlib import Path
 from typing import Any, cast
 
-from openpyxl import load_workbook
 from pydantic import ValidationError
 
 from .._xlsx import cell_text as _text
@@ -42,6 +41,8 @@ def file_sha256(path: Path) -> str:
 
 
 def _read_rows(path: Path, sheet: str | None) -> list[tuple[Any, ...]]:
+    from openpyxl import load_workbook  # only reading a workbook needs the excel extra, not verifying a version
+
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         if sheet is None:

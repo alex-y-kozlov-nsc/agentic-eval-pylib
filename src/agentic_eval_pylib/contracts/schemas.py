@@ -10,20 +10,27 @@ import json
 from pathlib import Path
 
 from .base import Versioned
+from .calibration import CalibrationRecord, LabelSet
 from .dataset import Case, CaseChange, DatasetVersion, ReferenceFacts
 from .manifest import JobStatus, JudgeManifest, RunManifest
+from .summary import JudgeSummary, ScoreExport, TraceIndex
 from .trajectory import Trajectory
 from .verdict import CaseResult, VerdictCacheEntry
 
 CONTRACTS: dict[str, type[Versioned]] = {
     "case": Case,
     "case_change": CaseChange,
+    "calibration_record": CalibrationRecord,
     "case_result": CaseResult,
     "dataset_version": DatasetVersion,
     "job_status": JobStatus,
     "judge_manifest": JudgeManifest,
+    "label_set": LabelSet,
+    "judge_summary": JudgeSummary,
     "reference_facts": ReferenceFacts,
     "run_manifest": RunManifest,
+    "trace_index": TraceIndex,
+    "score_export": ScoreExport,
     "trajectory": Trajectory,
     "verdict_cache_entry": VerdictCacheEntry,
 }

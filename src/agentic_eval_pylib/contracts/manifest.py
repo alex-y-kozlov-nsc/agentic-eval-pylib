@@ -57,6 +57,8 @@ class RunManifest(Versioned):
     started_at: AwareDatetime | None = None
     ended_at: AwareDatetime | None = None
     started_by: str = ""
+    job_id: str | None = None
+    suite: str = ""  # the suite and its version, from the profile
     profile: ProfileRef
     dataset: DatasetRef
     code_version: str = ""
@@ -79,6 +81,7 @@ class GateCheck(Contract):
     observed: float | None = None
     bound: Literal["point", "ci_lower_95", "ci_upper_95"] = "point"
     passed: bool | None = None  # None: inconclusive (the interval contains the threshold)
+    note: str = ""  # why a check could not be decided (no baseline given, no cases): ids and counts, never content
 
 
 class GateResult(Contract):
@@ -99,6 +102,7 @@ class JudgeManifest(Versioned):
     started_at: AwareDatetime | None = None
     ended_at: AwareDatetime | None = None
     started_by: str = ""
+    job_id: str | None = None
     profile: ProfileRef
     dataset: DatasetRef
     judge: JudgeChoice = "ours"
@@ -109,6 +113,9 @@ class JudgeManifest(Versioned):
     models: list[ModelUse] = Field(default_factory=list)
     counts: dict[str, int] = Field(default_factory=dict)
     judging_error_rate: float | None = Field(default=None, ge=0, le=1)
+    stop_reason: str | None = None  # why the run stopped or was refused: a rule name, never content
+    baseline: str | None = None  # the judge run id that paired gates compare with
+    reports: list[str] = Field(default_factory=list)  # the files under reports/ that the run rendered
     gate: GateResult | None = None
     warnings: list[str] = Field(default_factory=list)
 

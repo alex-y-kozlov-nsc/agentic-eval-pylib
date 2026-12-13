@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local runs recorded from the real examples sheet (HR content): never commit
+.local-runs/

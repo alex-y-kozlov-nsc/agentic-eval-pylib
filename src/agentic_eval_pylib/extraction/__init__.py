@@ -5,6 +5,7 @@
 ``export_review_sheet`` and ``import_review_sheet`` round-trip the facts through Excel for the HR experts.
 """
 
+from ..sampling import select_sample
 from .extract import (
     ExtractionFailed,
     ExtractionPlan,
@@ -23,12 +24,30 @@ from .review import (
     accept_cases,
     export_review_sheet,
     import_review_sheet,
-    select_sample,
 )
 
 __all__ = [
-    "ANSWER_TYPES", "FACTS_PROMPT_NAME", "ExportSummary", "Extraction", "ExtractionFailed", "ExtractionInvalid",
-    "ExtractionPlan", "ExtractionResult", "ExtractionSchema", "FactExtractor", "FactModel", "GatewayFactModel",
-    "ImportSummary", "ReviewSheetError", "accept_cases", "dedupe_facts", "export_review_sheet", "extract_version",
-    "import_review_sheet", "packaged_facts_prompt", "plan_extraction", "select_sample", "validate_extraction",
+    "ANSWER_TYPES",
+    "FACTS_PROMPT_NAME",
+    "ExportSummary",
+    "Extraction",
+    "ExtractionFailed",
+    "ExtractionInvalid",
+    "ExtractionPlan",
+    "ExtractionResult",
+    "ExtractionSchema",
+    "FactExtractor",
+    "FactModel",
+    "GatewayFactModel",
+    "ImportSummary",
+    "ReviewSheetError",
+    "accept_cases",
+    "dedupe_facts",
+    "export_review_sheet",
+    "extract_version",
+    "import_review_sheet",
+    "packaged_facts_prompt",
+    "plan_extraction",
+    "select_sample",
+    "validate_extraction",
 ]

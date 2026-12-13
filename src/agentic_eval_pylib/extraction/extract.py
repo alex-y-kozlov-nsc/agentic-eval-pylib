@@ -50,9 +50,14 @@ class FactExtractor:
                 problem = str(exc)
                 continue
             return ReferenceFacts(
-                case_id=case.id, golden_answer_hash=case.golden_answer_hash, answer_type=extraction.answer_type,
-                expected_department=extraction.expected_department, facts=extraction.facts, reviewed=False,
-                extracted_with=self._prompt_ref, model=self._model.model_name,
+                case_id=case.id,
+                golden_answer_hash=case.golden_answer_hash,
+                answer_type=extraction.answer_type,
+                expected_department=extraction.expected_department,
+                facts=extraction.facts,
+                reviewed=False,
+                extracted_with=self._prompt_ref,
+                model=self._model.model_name,
             )
         raise ExtractionFailed(case.id, problem)
 
@@ -162,6 +167,9 @@ async def extract_version(
         raise error.exceptions[0] from None
     write()
     return ExtractionResult(
-        extracted=tuple(i for i in plan.extract if i in done), copied=tuple(plan.copy), kept=tuple(plan.keep),
-        carried_exclusions=tuple(plan.carry_exclusions), failed=failed,
+        extracted=tuple(i for i in plan.extract if i in done),
+        copied=tuple(plan.copy),
+        kept=tuple(plan.keep),
+        carried_exclusions=tuple(plan.carry_exclusions),
+        failed=failed,
     )

@@ -1,0 +1,106 @@
+{
+  "$defs": {
+    "ExportedScore": {
+      "additionalProperties": false,
+      "description": "A score read back from Langfuse (the Langfuse judge's, name ``hr.<judgement>.langfuse``).",
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "comment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        },
+        "data_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Type"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "trace_id",
+        "run_id",
+        "case_id",
+        "name",
+        "value"
+      ],
+      "title": "ExportedScore",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``judgements/<judge run id>/langfuse-scores.json``: what the Langfuse judge wrote, copied to S3 so that the\nrecord stays complete when Langfuse is gone.",
+  "properties": {
+    "judge_run_id": {
+      "title": "Judge Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scores": {
+      "items": {
+        "$ref": "#/$defs/ExportedScore"
+      },
+      "title": "Scores",
+      "type": "array"
+    }
+  },
+  "required": [
+    "judge_run_id"
+  ],
+  "title": "ScoreExport",
+  "type": "object"
+}

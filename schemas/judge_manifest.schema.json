@@ -58,6 +58,11 @@
           "title": "Metric",
           "type": "string"
         },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
         "observed": {
           "anyOf": [
             {
@@ -237,6 +242,18 @@
   "additionalProperties": false,
   "description": "``judgements/<judge run id>/manifest.json``: one judging run over one or more collect runs.",
   "properties": {
+    "baseline": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Baseline"
+    },
     "code_version": {
       "default": "",
       "title": "Code Version",
@@ -275,6 +292,18 @@
         }
       ],
       "default": null
+    },
+    "job_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Job Id"
     },
     "judge": {
       "default": "ours",
@@ -319,6 +348,13 @@
         "$ref": "#/$defs/PromptRef"
       },
       "title": "Prompts",
+      "type": "array"
+    },
+    "reports": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reports",
       "type": "array"
     },
     "run_ids": {
@@ -383,6 +419,18 @@
       ],
       "title": "State",
       "type": "string"
+    },
+    "stop_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stop Reason"
     },
     "warnings": {
       "items": {

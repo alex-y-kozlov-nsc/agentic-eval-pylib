@@ -1,0 +1,312 @@
+{
+  "$defs": {
+    "CalibrationTargets": {
+      "additionalProperties": false,
+      "description": "What a decision model must achieve on the labelled questions. The values are proposed, to be agreed.",
+      "properties": {
+        "ece_max": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Ece Max",
+          "type": "number"
+        },
+        "error_rate_max": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Error Rate Max",
+          "type": "number"
+        },
+        "escalation_rate_max": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Escalation Rate Max",
+          "type": "number"
+        },
+        "kappa_min": {
+          "default": 0.6,
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Kappa Min",
+          "type": "number"
+        },
+        "min_labels": {
+          "default": 30,
+          "minimum": 1,
+          "title": "Min Labels",
+          "type": "integer"
+        }
+      },
+      "title": "CalibrationTargets",
+      "type": "object"
+    },
+    "DatasetRef": {
+      "additionalProperties": false,
+      "properties": {
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content Hash"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "DatasetRef",
+      "type": "object"
+    },
+    "Measures": {
+      "additionalProperties": false,
+      "properties": {
+        "agreement": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agreement"
+        },
+        "curve": {
+          "items": {
+            "$ref": "#/$defs/ReliabilityBin"
+          },
+          "title": "Curve",
+          "type": "array"
+        },
+        "ece": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ece"
+        },
+        "error_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Rate"
+        },
+        "escalation_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Escalation Rate"
+        },
+        "kappa": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kappa"
+        },
+        "labels": {
+          "minimum": 0,
+          "title": "Labels",
+          "type": "integer"
+        },
+        "weighted_items": {
+          "minimum": 0,
+          "title": "Weighted Items",
+          "type": "number"
+        }
+      },
+      "required": [
+        "labels",
+        "weighted_items"
+      ],
+      "title": "Measures",
+      "type": "object"
+    },
+    "ReliabilityBin": {
+      "additionalProperties": false,
+      "description": "Questions whose probability falls in [low, high): the probability said, and how often the decider was right.",
+      "properties": {
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "mean_probability": {
+          "title": "Mean Probability",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "number"
+        },
+        "observed": {
+          "title": "Observed",
+          "type": "number"
+        }
+      },
+      "required": [
+        "low",
+        "high",
+        "n",
+        "mean_probability",
+        "observed"
+      ],
+      "title": "ReliabilityBin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``calibrations/<id>.json``: one judgement, one checkpoint, one rubric version, one band.",
+  "properties": {
+    "band": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Band",
+      "type": "array"
+    },
+    "checkpoint": {
+      "title": "Checkpoint",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "created_by": {
+      "default": "",
+      "title": "Created By",
+      "type": "string"
+    },
+    "dataset": {
+      "$ref": "#/$defs/DatasetRef"
+    },
+    "form": {
+      "enum": [
+        "noul",
+        "choice",
+        "scale"
+      ],
+      "title": "Form",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "judge_run_id": {
+      "title": "Judge Run Id",
+      "type": "string"
+    },
+    "judgement": {
+      "title": "Judgement",
+      "type": "string"
+    },
+    "label_source": {
+      "enum": [
+        "human",
+        "llm"
+      ],
+      "title": "Label Source",
+      "type": "string"
+    },
+    "measures": {
+      "$ref": "#/$defs/Measures"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
+    },
+    "rubric": {
+      "title": "Rubric",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "targets": {
+      "$ref": "#/$defs/CalibrationTargets"
+    }
+  },
+  "required": [
+    "id",
+    "judgement",
+    "model",
+    "checkpoint",
+    "rubric",
+    "form",
+    "band",
+    "dataset",
+    "judge_run_id",
+    "label_source",
+    "targets",
+    "measures",
+    "passed",
+    "created_at"
+  ],
+  "title": "CalibrationRecord",
+  "type": "object"
+}

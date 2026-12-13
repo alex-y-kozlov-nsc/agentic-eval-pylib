@@ -80,6 +80,19 @@
     "Budgets": {
       "additionalProperties": false,
       "properties": {
+        "breaker_failure_share": {
+          "default": 0.2,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Breaker Failure Share",
+          "type": "number"
+        },
+        "breaker_window": {
+          "default": 20,
+          "minimum": 2,
+          "title": "Breaker Window",
+          "type": "integer"
+        },
         "decision_calls": {
           "anyOf": [
             {
@@ -92,6 +105,13 @@
           ],
           "default": null,
           "title": "Decision Calls"
+        },
+        "judging_error_limit": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Judging Error Limit",
+          "type": "number"
         },
         "llm_calls": {
           "anyOf": [
@@ -121,6 +141,71 @@
         }
       },
       "title": "Budgets",
+      "type": "object"
+    },
+    "CalibrationSpec": {
+      "additionalProperties": false,
+      "description": "When a decision model may be used, and when it is taken off again. Not part of either hash.",
+      "properties": {
+        "allow_provisional": {
+          "default": false,
+          "title": "Allow Provisional",
+          "type": "boolean"
+        },
+        "drift_min_agreement": {
+          "default": 0.9,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Drift Min Agreement",
+          "type": "number"
+        },
+        "targets": {
+          "$ref": "#/$defs/CalibrationTargets"
+        }
+      },
+      "title": "CalibrationSpec",
+      "type": "object"
+    },
+    "CalibrationTargets": {
+      "additionalProperties": false,
+      "description": "What a decision model must achieve on the labelled questions. The values are proposed, to be agreed.",
+      "properties": {
+        "ece_max": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Ece Max",
+          "type": "number"
+        },
+        "error_rate_max": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Error Rate Max",
+          "type": "number"
+        },
+        "escalation_rate_max": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Escalation Rate Max",
+          "type": "number"
+        },
+        "kappa_min": {
+          "default": 0.6,
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Kappa Min",
+          "type": "number"
+        },
+        "min_labels": {
+          "default": 30,
+          "minimum": 1,
+          "title": "Min Labels",
+          "type": "integer"
+        }
+      },
+      "title": "CalibrationTargets",
       "type": "object"
     },
     "CollectSpec": {
@@ -547,6 +632,63 @@
       "title": "ObservabilitySpec",
       "type": "object"
     },
+    "PromptsSpec": {
+      "additionalProperties": false,
+      "description": "Where the nine managed prompts come from, and which versions a run used.\n\n``source: packaged`` uses the copies in the image (offline, tests). ``source: langfuse`` fetches each prompt by\n``label``, or by the version in ``pins``, and falls back to the image copy when Langfuse cannot serve it and\n``fallback`` is true. ``pins`` and ``hashes`` are filled by the plan step from what the run actually used, so that\nthe profile in a manifest says which text it was; a hash that does not match the text refuses the run.",
+      "properties": {
+        "fallback": {
+          "default": true,
+          "title": "Fallback",
+          "type": "boolean"
+        },
+        "hashes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Hashes",
+          "type": "object"
+        },
+        "label": {
+          "default": "production",
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "pins": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Pins",
+          "type": "object"
+        },
+        "source": {
+          "default": "packaged",
+          "enum": [
+            "packaged",
+            "langfuse"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "title": "PromptsSpec",
+      "type": "object"
+    },
+    "ReportSpec": {
+      "additionalProperties": false,
+      "description": "What the reports compare with. Not part of either hash: a report is a view of verdicts, not a verdict.",
+      "properties": {
+        "accuracy_target": {
+          "default": 0.85,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Accuracy Target",
+          "type": "number"
+        }
+      },
+      "title": "ReportSpec",
+      "type": "object"
+    },
     "SecondOpinion": {
       "additionalProperties": false,
       "properties": {
@@ -661,6 +803,9 @@
     "budgets": {
       "$ref": "#/$defs/Budgets"
     },
+    "calibration": {
+      "$ref": "#/$defs/CalibrationSpec"
+    },
     "collect": {
       "$ref": "#/$defs/CollectSpec"
     },
@@ -736,6 +881,12 @@
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
       "title": "Profile",
       "type": "string"
+    },
+    "prompts": {
+      "$ref": "#/$defs/PromptsSpec"
+    },
+    "report": {
+      "$ref": "#/$defs/ReportSpec"
     },
     "schema_version": {
       "default": 1,

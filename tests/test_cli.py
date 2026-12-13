@@ -25,7 +25,9 @@ def test_sources_shows_the_layer_of_each_value(capsys: pytest.CaptureFixture[str
 
 def test_an_invalid_profile_exits_one_and_lists_every_issue(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     text = (EXAMPLES / "hr-full.yaml").read_text(encoding="utf-8")
-    text = text.replace("judge: ours\n  source: s3", "judge: langfuse\n  source: s3").replace("sinks: [s3, langfuse]", "sinks: [s3]")
+    text = text.replace("judge: ours\n  source: s3", "judge: langfuse\n  source: s3").replace(
+        "sinks: [s3, langfuse]", "sinks: [s3]"
+    )
     path = tmp_path / "bad.yaml"
     path.write_text(text, encoding="utf-8")
     assert main(["profile", "validate", str(path)]) == 1

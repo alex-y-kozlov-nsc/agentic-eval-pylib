@@ -58,6 +58,7 @@ dev = [
     { name = "redis" },
     { name = "ruff" },
     { name = "strands-agents", extra = ["openai", "otel"] },
+    { name = "strands-agents-evals", extra = ["otel"] },
     { name = "types-openpyxl" },
     { name = "types-pyyaml" },
 ]
@@ -95,6 +96,7 @@ dev = [
     { name = "redis", specifier = ">=5" },
     { name = "ruff", specifier = ">=0.6.0" },
     { name = "strands-agents", extras = ["openai", "otel"], specifier = ">=1.68.0" },
+    { name = "strands-agents-evals", extras = ["otel"], specifier = ">=1.13.2" },
     { name = "types-openpyxl", specifier = ">=3.1" },
     { name = "types-pyyaml", specifier = ">=6" },
 ]

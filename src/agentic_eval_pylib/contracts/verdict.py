@@ -23,7 +23,7 @@ class PathStep(Contract):
     probability: float | None = Field(default=None, ge=0, le=1)
     band: tuple[float, float] | None = None
     decided: bool = True  # False: this step was unsure and the question went to the next tier
-    reason: Literal["in_band", "disagreement", "no_calibration", "generative"] | None = None
+    reason: Literal["in_band", "disagreement", "no_calibration", "generative", "unavailable"] | None = None
 
 
 class Verdict(Contract):
@@ -42,6 +42,7 @@ class Verdict(Contract):
     rubric: str | None = None  # the version of a decision-model rubric
     reason: str | None = None
     quote: str | None = None
+    source: str | None = None  # the chunk key or file the verdict relies on (a supporting chunk of a fact or claim)
     error: str | None = None  # a short, content-free message when status is could_not_evaluate
 
 

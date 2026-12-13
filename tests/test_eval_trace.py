@@ -27,7 +27,9 @@ def frame(name: str) -> dict[str, Any]:
 
 
 def convert(name: str, **kw: Any) -> Any:
-    return turn_from_frame(frame(name), index=0, messages=HISTORY, content_text="SYNTHETIC streamed", latency_ms=50.0, **kw)
+    return turn_from_frame(
+        frame(name), index=0, messages=HISTORY, content_text="SYNTHETIC streamed", latency_ms=50.0, **kw
+    )
 
 
 def test_an_answer_frame_becomes_a_turn_with_everything_the_judges_need() -> None:

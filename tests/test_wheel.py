@@ -65,7 +65,8 @@ def test_installed_wheel_imports_in_a_clean_venv_without_third_party_modules(dis
     python: Path = venv / "bin" / "python"
     assert run("uv", "pip", "install", "--python", python, "--no-deps", wheel_path(dist)).returncode == 0
     imported: subprocess.CompletedProcess[str] = run(
-        python, "-c",
+        python,
+        "-c",
         "import sys, agentic_eval_pylib as p; print(p.__version__); "
         "print(sorted(m for m in ('pydantic','boto3','redis','langfuse','strands','opentelemetry') if m in sys.modules))",
         cwd=tmp_path,

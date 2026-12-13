@@ -83,8 +83,11 @@ def diff_cases(old: Sequence[Case], new: Sequence[Case]) -> DatasetDiff:
         if before[case_id].golden_answer_hash != after[case_id].golden_answer_hash:
             answer_changed.append(case_id)
     return DatasetDiff(
-        added=tuple(sorted(set(after) - set(before))), removed=tuple(sorted(set(before) - set(after))),
-        changed=tuple(changed), unchanged=tuple(unchanged), answer_changed=tuple(answer_changed),
+        added=tuple(sorted(set(after) - set(before))),
+        removed=tuple(sorted(set(before) - set(after))),
+        changed=tuple(changed),
+        unchanged=tuple(unchanged),
+        answer_changed=tuple(answer_changed),
     )
 
 
@@ -158,8 +161,14 @@ def import_workbook(
         else:
             changes = _changes_from_diff(diff)
     dataset: DatasetVersion = DatasetVersion(
-        name=name, version=version, status="draft", parent_version=parent_version, case_count=len(cases),
-        created_at=created_at or datetime.now(UTC), created_by=created_by, source_sha256=file_sha256(path),
+        name=name,
+        version=version,
+        status="draft",
+        parent_version=parent_version,
+        case_count=len(cases),
+        created_at=created_at or datetime.now(UTC),
+        created_by=created_by,
+        source_sha256=file_sha256(path),
     )
     store.write_cases(name, version, cases)
     if parent_version is not None:

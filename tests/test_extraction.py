@@ -42,8 +42,15 @@ def store(tmp_path: Path) -> Store:
     return Store(LocalBackend(tmp_path / "store"))
 
 
-def draft(store: Store, tmp_path: Path, version: str = "v1", *, rows: list[dict[str, str]] | None = None,
-          count: int = 4, **kw: Any) -> None:
+def draft(
+    store: Store,
+    tmp_path: Path,
+    version: str = "v1",
+    *,
+    rows: list[dict[str, str]] | None = None,
+    count: int = 4,
+    **kw: Any,
+) -> None:
     path = write_synthetic_workbook(tmp_path / f"{version}.xlsx", rows=rows, count=count)
     import_workbook(store, path, name=NAME, version=version, created_by="tester", created_at=WHEN, **kw)
 
@@ -111,7 +118,10 @@ def test_extract_case_records_hash_prompt_and_model() -> None:
     assert got.extracted_with == PROMPT_REF and got.extracted_with.source == "fallback"
     assert got.model == "fake-fact-model" and all(f.review == "proposed" for f in got.facts)
     system, user = fake.calls[0]
-    assert system == PROMPT_TEXT and user == "Question:\nSYNTHETIC question 1\n\nGolden answer:\nSYNTHETIC one. SYNTHETIC two."
+    assert (
+        system == PROMPT_TEXT
+        and user == "Question:\nSYNTHETIC question 1\n\nGolden answer:\nSYNTHETIC one. SYNTHETIC two."
+    )
 
 
 def test_a_second_attempt_tells_the_model_what_was_wrong() -> None:
@@ -284,8 +294,16 @@ def test_export_writes_one_row_per_live_fact(store: Store, tmp_path: Path) -> No
     assert (summary.cases, summary.rows) == (4, 8)  # two sentences in each synthetic answer
     sheet = load_workbook(tmp_path / "review.xlsx", read_only=True).worksheets[0]
     rows = list(sheet.iter_rows(values_only=True))
-    assert rows[0] == ("case id", "user query", "golden answer", "answer type", "expected department", "fact id", "fact",
-                       "delete")
+    assert rows[0] == (
+        "case id",
+        "user query",
+        "golden answer",
+        "answer type",
+        "expected department",
+        "fact id",
+        "fact",
+        "delete",
+    )
     assert rows[1][0] == "1" and rows[1][5] == "f1" and rows[2][5] == "f2"
 
 
@@ -337,7 +355,9 @@ def test_the_review_round_trip(store: Store, tmp_path: Path) -> None:
     assert facts["4"].reviewed is False and all(f.review == "proposed" for f in facts["4"].facts)
     # the next export shows only the live facts, with their ids unchanged
     export_review_sheet(store, NAME, "v1", tmp_path / "second.xlsx", case_ids=["1"])
-    rows = list(load_workbook(tmp_path / "second.xlsx", read_only=True).worksheets[0].iter_rows(min_row=2, values_only=True))
+    rows = list(
+        load_workbook(tmp_path / "second.xlsx", read_only=True).worksheets[0].iter_rows(min_row=2, values_only=True)
+    )
     assert [r[5] for r in rows] == ["f1", "f3"]
 
 
@@ -366,7 +386,9 @@ def test_a_problem_anywhere_writes_nothing(store: Store, tmp_path: Path) -> None
     for message, edit in problems.items():
         export_review_sheet(store, NAME, "v1", sheet_path)
         edit_sheet(sheet_path, lambda sheet, edit=edit: edit(sheet))  # type: ignore[misc]
-        with pytest.raises(ReviewSheetError, match=message.replace("rows disagree on answer type", "disagree on answer type")):
+        with pytest.raises(
+            ReviewSheetError, match=message.replace("rows disagree on answer type", "disagree on answer type")
+        ):
             import_review_sheet(store, NAME, "v1", sheet_path, reviewer="R", reviewed_at=WHEN)
         assert store.read_reference_facts(NAME, "v1") == before, message
 
@@ -382,8 +404,10 @@ def test_a_documented_case_cannot_lose_all_its_facts(store: Store, tmp_path: Pat
 def test_review_errors_never_repeat_cell_text(store: Store, tmp_path: Path) -> None:
     extracted_version(store, tmp_path, count=1)
     export_review_sheet(store, NAME, "v1", tmp_path / "review.xlsx")
-    edit_sheet(tmp_path / "review.xlsx", lambda s: (s.__setitem__("G2", "SYNTHETIC-SECRET-FACT"),
-                                                    s.__setitem__("C2", "SYNTHETIC-SECRET-ANSWER")))
+    edit_sheet(
+        tmp_path / "review.xlsx",
+        lambda s: (s.__setitem__("G2", "SYNTHETIC-SECRET-FACT"), s.__setitem__("C2", "SYNTHETIC-SECRET-ANSWER")),
+    )
     with pytest.raises(ReviewSheetError) as caught:
         import_review_sheet(store, NAME, "v1", tmp_path / "review.xlsx", reviewer="R")
     assert "SYNTHETIC-SECRET" not in str(caught.value)

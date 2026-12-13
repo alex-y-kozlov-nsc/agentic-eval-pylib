@@ -90,7 +90,9 @@ def test_a_contact_answer_needs_a_department_and_a_documented_one_needs_facts() 
         ReferenceFacts.model_validate({**base, "answer_type": "contact", "expected_department": None})
     with pytest.raises(ValidationError, match="at least one fact"):
         ReferenceFacts.model_validate({**base, "facts": []})
-    ok = ReferenceFacts.model_validate({**base, "answer_type": "contact", "expected_department": "Benefits", "facts": []})
+    ok = ReferenceFacts.model_validate(
+        {**base, "answer_type": "contact", "expected_department": "Benefits", "facts": []}
+    )
     assert ok.facts == []
 
 

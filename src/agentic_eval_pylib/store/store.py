@@ -8,18 +8,24 @@ is what makes a resumed run skip the work it already did.
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 from ..contracts import (
+    CalibrationRecord,
     Case,
     CaseChange,
     CaseResult,
     DatasetVersion,
     JobStatus,
     JudgeManifest,
+    JudgeSummary,
+    LabelSet,
     ReferenceFacts,
     RunManifest,
+    ScoreExport,
+    TraceIndex,
     Trajectory,
     VerdictCacheEntry,
     Versioned,
@@ -27,6 +33,9 @@ from ..contracts import (
 )
 from . import layout
 from .backend import AlreadyExists, Backend, NotFound
+
+if TYPE_CHECKING:
+    from ..profile.models import Profile
 
 
 class Store:
@@ -153,6 +162,82 @@ class Store:
 
     def list_judgements(self) -> list[str]:
         return self._names(self._b.list_prefixes("judgements/"), "judgements/")
+
+    def write_judge_summary(self, summary: JudgeSummary) -> None:
+        self._put_json(layout.judge_summary_key(summary.judge_run_id), summary)
+
+    def read_judge_summary(self, judge_run_id: str) -> JudgeSummary:
+        return self._get_json(JudgeSummary, layout.judge_summary_key(judge_run_id))
+
+    def write_calibration(self, record: CalibrationRecord) -> None:
+        self._put_json(layout.calibration_key(record.id), record)
+
+    def read_calibration(self, calibration_id: str) -> CalibrationRecord:
+        return self._get_json(CalibrationRecord, layout.calibration_key(calibration_id))
+
+    def list_calibrations(self) -> list[str]:
+        prefix: str = layout.calibrations_prefix()
+        return [
+            k[len(prefix) : -len(".json")]
+            for k in self._b.list_keys(prefix)
+            if k.endswith(".json") and "/" not in k[len(prefix) :]
+        ]
+
+    def write_labels(self, labels: LabelSet) -> None:
+        self._put_json(layout.calibration_labels_key(labels.calibration_id), labels)
+
+    def read_labels(self, calibration_id: str) -> LabelSet | None:
+        try:
+            return self._get_json(LabelSet, layout.calibration_labels_key(calibration_id))
+        except NotFound:
+            return None
+
+    def write_trace_index(self, index: TraceIndex) -> None:
+        self._put_json(layout.trace_index_key(index.judge_run_id), index)
+
+    def read_trace_index(self, judge_run_id: str) -> TraceIndex | None:
+        try:
+            return self._get_json(TraceIndex, layout.trace_index_key(judge_run_id))
+        except NotFound:
+            return None
+
+    def write_score_export(self, export: ScoreExport) -> None:
+        self._put_json(layout.score_export_key(export.judge_run_id), export)
+
+    def read_score_export(self, judge_run_id: str) -> ScoreExport | None:
+        try:
+            return self._get_json(ScoreExport, layout.score_export_key(judge_run_id))
+        except NotFound:
+            return None
+
+    def has_calibration(self, calibration_id: str) -> bool:
+        """Whether a calibration record of this id is stored (``calibrations/<id>.json``)."""
+
+        return self._b.exists(layout.calibration_key(calibration_id))
+
+    def write_judge_profile(self, judge_run_id: str, profile: Versioned) -> None:
+        """The resolved profile of a judging run (names of variables only, no secrets), so a report can be rebuilt."""
+
+        self._put_json(layout.judge_profile_key(judge_run_id), profile)
+
+    def read_judge_profile(self, judge_run_id: str) -> Profile:
+        from ..profile.models import Profile  # imported here: the profile package imports the contracts
+
+        return self._get_json(Profile, layout.judge_profile_key(judge_run_id))
+
+    def write_report_file(self, judge_run_id: str, file_name: str, data: bytes) -> str:
+        """A rendered report (``report.xlsx``, ``report.html`` ...). Overwritten by a later render. Returns the key."""
+
+        key: str = layout.report_key(judge_run_id, file_name)
+        self._b.put(key, data, overwrite=True)
+        return key
+
+    def read_report_file(self, judge_run_id: str, file_name: str) -> bytes:
+        return self._b.get(layout.report_key(judge_run_id, file_name))
+
+    def list_report_files(self, judge_run_id: str) -> list[str]:
+        prefix: str = layout.reports_prefix(judge_run_id)
+        return [k[len(prefix) :] for k in self._b.list_keys(prefix)]
 
     def write_case_result(self, result: CaseResult) -> bool:
         """Write once. Returns False if this case was already judged in this judging run."""

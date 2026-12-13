@@ -11,7 +11,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
-from ..contracts import AnswerType, Contract, ProfileRef, Versioned
+from ..contracts import AnswerType, CalibrationTargets, Contract, ProfileRef, Versioned
 from .hashes import collect_hash, judge_hash
 
 # name@version or name@label
@@ -183,6 +183,11 @@ class Budgets(Contract):
     llm_calls: int | None = Field(default=None, ge=0)
     decision_calls: int | None = Field(default=None, ge=0)
     wall_minutes: int | None = Field(default=None, ge=1)
+    # The circuit breaker of the Test User: stop when more than this share of the last N cases failed to collect.
+    breaker_window: int = Field(default=20, ge=2)
+    breaker_failure_share: float = Field(default=0.2, gt=0, le=1)
+    # The Judge: a run with a larger share of cases that could not be judged is unusable, not failed.
+    judging_error_limit: float = Field(default=0.05, ge=0, le=1)
 
 
 class LangfuseSettings(Contract):
@@ -194,6 +199,43 @@ class LangfuseSettings(Contract):
 class ObservabilitySpec(Contract):
     langfuse: LangfuseSettings = Field(default_factory=LangfuseSettings)
     datadog_metrics: bool = False
+
+
+class PromptsSpec(Contract):
+    """Where the nine managed prompts come from, and which versions a run used.
+
+    ``source: packaged`` uses the copies in the image (offline, tests). ``source: langfuse`` fetches each prompt by
+    ``label``, or by the version in ``pins``, and falls back to the image copy when Langfuse cannot serve it and
+    ``fallback`` is true. ``pins`` and ``hashes`` are filled by the plan step from what the run actually used, so that
+    the profile in a manifest says which text it was; a hash that does not match the text refuses the run.
+    """
+
+    source: Literal["packaged", "langfuse"] = "packaged"
+    label: str = Field(default="production", min_length=1)
+    fallback: bool = True
+    pins: dict[str, int] = Field(default_factory=dict)  # prompt name -> Langfuse version
+    hashes: dict[str, str] = Field(default_factory=dict)  # prompt name -> sha256 of the text used
+
+    @field_validator("pins")
+    @classmethod
+    def _positive_versions(cls, pins: dict[str, int]) -> dict[str, int]:
+        if any(v < 1 for v in pins.values()):
+            raise ValueError("a prompt version is at least 1")
+        return pins
+
+
+class CalibrationSpec(Contract):
+    """When a decision model may be used, and when it is taken off again. Not part of either hash."""
+
+    targets: CalibrationTargets = Field(default_factory=CalibrationTargets)
+    allow_provisional: bool = False  # accept a record made from the LLM's labels instead of people's
+    drift_min_agreement: float = Field(default=0.9, ge=0, le=1)  # the audited decisions that must agree with the LLM
+
+
+class ReportSpec(Contract):
+    """What the reports compare with. Not part of either hash: a report is a view of verdicts, not a verdict."""
+
+    accuracy_target: float = Field(default=0.85, ge=0, le=1)  # the business report's target for the pass rate
 
 
 class Profile(Versioned):
@@ -216,6 +258,9 @@ class Profile(Versioned):
     gates: list[Gate] = Field(default_factory=list)
     budgets: Budgets = Field(default_factory=Budgets)
     observability: ObservabilitySpec = Field(default_factory=ObservabilitySpec)
+    prompts: PromptsSpec = Field(default_factory=PromptsSpec)
+    report: ReportSpec = Field(default_factory=ReportSpec)
+    calibration: CalibrationSpec = Field(default_factory=CalibrationSpec)
 
     @field_validator("pass_policy")
     @classmethod

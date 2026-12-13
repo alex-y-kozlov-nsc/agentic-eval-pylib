@@ -1,0 +1,462 @@
+{
+  "$defs": {
+    "AuditSummary": {
+      "additionalProperties": false,
+      "description": "The drift audit of a judging run: decision verdicts that the LLM also judged, and how often they agree.",
+      "properties": {
+        "agreement": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agreement"
+        },
+        "by_judgement": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "By Judgement",
+          "type": "object"
+        },
+        "demote": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Demote",
+          "type": "array"
+        },
+        "pairs": {
+          "minimum": 0,
+          "title": "Pairs",
+          "type": "integer"
+        },
+        "pairs_by_judgement": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Pairs By Judgement",
+          "type": "object"
+        }
+      },
+      "required": [
+        "pairs"
+      ],
+      "title": "AuditSummary",
+      "type": "object"
+    },
+    "Comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "both_fail": {
+          "title": "Both Fail",
+          "type": "integer"
+        },
+        "both_pass": {
+          "title": "Both Pass",
+          "type": "integer"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Delta"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "only_first": {
+          "title": "Only First",
+          "type": "integer"
+        },
+        "only_second": {
+          "title": "Only Second",
+          "type": "integer"
+        },
+        "p_value": {
+          "title": "P Value",
+          "type": "number"
+        },
+        "pairs": {
+          "title": "Pairs",
+          "type": "integer"
+        },
+        "pass_delta": {
+          "$ref": "#/$defs/Delta"
+        },
+        "skipped": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Skipped",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pairs",
+        "only_first",
+        "only_second",
+        "both_pass",
+        "both_fail",
+        "p_value",
+        "pass_delta"
+      ],
+      "title": "Comparison",
+      "type": "object"
+    },
+    "Delta": {
+      "additionalProperties": false,
+      "description": "The mean of ``second - first`` over the pairs where both runs have the metric.",
+      "properties": {
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "n": {
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "value",
+        "n"
+      ],
+      "title": "Delta",
+      "type": "object"
+    },
+    "GateCheck": {
+      "additionalProperties": false,
+      "description": "One gate of the profile, evaluated after aggregation, with the interval bound it used.",
+      "properties": {
+        "bound": {
+          "default": "point",
+          "enum": [
+            "point",
+            "ci_lower_95",
+            "ci_upper_95"
+          ],
+          "title": "Bound",
+          "type": "string"
+        },
+        "comparison": {
+          "enum": [
+            "min",
+            "max",
+            "max_drop"
+          ],
+          "title": "Comparison",
+          "type": "string"
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "observed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed"
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Passed"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "comparison",
+        "threshold"
+      ],
+      "title": "GateCheck",
+      "type": "object"
+    },
+    "GateResult": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/GateCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive",
+            "unusable"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "GateResult",
+      "type": "object"
+    },
+    "SliceStats": {
+      "additionalProperties": false,
+      "properties": {
+        "cases": {
+          "title": "Cases",
+          "type": "integer"
+        },
+        "could_not_evaluate": {
+          "title": "Could Not Evaluate",
+          "type": "integer"
+        },
+        "judged": {
+          "title": "Judged",
+          "type": "integer"
+        },
+        "slice": {
+          "title": "Slice",
+          "type": "string"
+        },
+        "stats": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Stat"
+          },
+          "title": "Stats",
+          "type": "object"
+        }
+      },
+      "required": [
+        "slice",
+        "cases",
+        "judged",
+        "could_not_evaluate"
+      ],
+      "title": "SliceStats",
+      "type": "object"
+    },
+    "Stat": {
+      "additionalProperties": false,
+      "description": "One number of a report. ``low`` and ``high`` are the 95 % interval, when there is one.",
+      "properties": {
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "n": {
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "small": {
+          "default": false,
+          "title": "Small",
+          "type": "boolean"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "value",
+        "n"
+      ],
+      "title": "Stat",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What a judging run found, in one file: slices, the paired comparison with the baseline, and the gate.",
+  "properties": {
+    "audit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AuditSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "baseline": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Baseline"
+    },
+    "cases": {
+      "minimum": 0,
+      "title": "Cases",
+      "type": "integer"
+    },
+    "comparison": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Comparison"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "could_not_evaluate": {
+      "minimum": 0,
+      "title": "Could Not Evaluate",
+      "type": "integer"
+    },
+    "gate": {
+      "$ref": "#/$defs/GateResult"
+    },
+    "judge_run_id": {
+      "title": "Judge Run Id",
+      "type": "string"
+    },
+    "judged": {
+      "minimum": 0,
+      "title": "Judged",
+      "type": "integer"
+    },
+    "judging_error_rate": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Judging Error Rate"
+    },
+    "run_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Run Ids",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "slices": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SliceStats"
+      },
+      "title": "Slices",
+      "type": "object"
+    }
+  },
+  "required": [
+    "judge_run_id",
+    "run_ids",
+    "cases",
+    "judged",
+    "could_not_evaluate",
+    "gate"
+  ],
+  "title": "JudgeSummary",
+  "type": "object"
+}

@@ -56,6 +56,11 @@ class LangfuseSettings:
         if not secret_key:
             raise MissingKey(f"the Langfuse secret key is not set: export the environment variable {secret_key_env}")
         return cls(
-            host=resolved_host, public_key_env=public_key_env, secret_key_env=secret_key_env,
-            public_key=public_key, secret_key=secret_key, environment=environment, timeout_s=timeout_s,
+            host=resolved_host,
+            public_key_env=public_key_env,
+            secret_key_env=secret_key_env,
+            public_key=public_key,
+            secret_key=secret_key,
+            environment=environment,
+            timeout_s=timeout_s,
         )

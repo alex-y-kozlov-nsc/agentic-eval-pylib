@@ -45,16 +45,30 @@ class GatewayFactModel:
         from strands.types.exceptions import StructuredOutputException
 
         from ..llm import make_model
+        from ..llm.transport import STRUCTURED_OUTPUT_LIMITS, call_gateway
 
-        agent: Agent = Agent(
-            model=make_model(self._settings, self.model_name, temperature=self._temperature),
-            system_prompt=system, callback_handler=None,
-        )
-        async with self._limiter.slot(self.model_name):
-            try:
-                result: Any = await agent.invoke_async(user, structured_output_model=ExtractionSchema)
-            except StructuredOutputException as exc:
-                raise ExtractionInvalid("the model returned no structured output") from exc
+        async def attempt() -> Any:
+            agent: Agent = Agent(
+                model=make_model(
+                    self._settings,
+                    self.model_name,
+                    temperature=self._temperature,
+                    tool_choice={"type": "function", "function": {"name": ExtractionSchema.__name__}},  # force the call
+                ),
+                system_prompt=system,
+                callback_handler=None,
+            )  # a new Agent for every attempt: a failed one keeps its history
+            async with self._limiter.slot(self.model_name):
+                return await agent.invoke_async(
+                    user,
+                    structured_output_model=ExtractionSchema,
+                    limits=STRUCTURED_OUTPUT_LIMITS,  # type: ignore[arg-type]
+                )
+
+        try:
+            result: Any = await call_gateway(self._settings, self.model_name, attempt)
+        except StructuredOutputException as exc:
+            raise ExtractionInvalid("the model returned no structured output") from exc
         output: Any = result.structured_output
         if not isinstance(output, ExtractionSchema):
             raise ExtractionInvalid("the model returned no structured output")

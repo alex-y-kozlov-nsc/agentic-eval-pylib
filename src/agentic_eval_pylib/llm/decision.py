@@ -33,6 +33,7 @@ from .errors import GatewayAuthError, GatewayError
 from .limits import ConcurrencyLimiter
 from .retry import retry_async
 from .settings import GatewaySettings
+from .usage import UsageMeter
 
 PROVIDER_NAME: str = "litellm"
 _THROTTLED: frozenset[int] = frozenset({429, 503, 529})
@@ -57,15 +58,24 @@ class SystemOneDecisionModel(DecisionModel):
         self._limiter: ConcurrencyLimiter = limiter or ConcurrencyLimiter(settings.limits)
         self._default_min_confidence: float = default_min_confidence
         self._client: httpx.AsyncClient | None = client
+        self.meter: UsageMeter = UsageMeter()
 
     @property
     def model(self) -> str:
         return self._model
 
+    @property
+    def model_name(self) -> str:
+        """The LiteLLM name, under the name the usage of every model is listed by."""
+
+        return self._model
+
     async def _ask(self, state: DecisionInput, questions: dict[str, Question], **kwargs: Any) -> DecisionResult:
         started: float = time.perf_counter()
+        self.meter.calls += 1
         payload: dict[str, Any] = await self._request(state, _to_wire(questions))
         parsed = _parse(payload, questions, self._default_min_confidence)
+        self._count(parsed.usage, parsed.model_id)
         return DecisionResult(
             answers=parsed.answers,
             usage=parsed.usage,
@@ -76,6 +86,13 @@ class SystemOneDecisionModel(DecisionModel):
                 probabilities=parsed.probabilities,
                 confidence=parsed.confidence,
             ),
+        )
+
+    def _count(self, usage: Usage | None, upstream_model: str) -> None:
+        self.meter.add(
+            input_tokens=usage["inputTokens"] if usage else 0,
+            output_tokens=usage["outputTokens"] if usage else 0,
+            upstream_model=upstream_model,
         )
 
     async def ask_scale(self, state: DecisionInput, instructions: str, levels: list[str]) -> ScaleResult:
@@ -89,16 +106,20 @@ class SystemOneDecisionModel(DecisionModel):
         if len(levels) < 2 or len(set(levels)) != len(levels) or not all(level.strip() for level in levels):
             raise ValueError("a scale needs at least two distinct, non-empty levels")
         started: float = time.perf_counter()
+        self.meter.calls += 1
         wire: dict[str, dict[str, Any]] = {"scale": {"type": "score", "instructions": instructions, "criteria": levels}}
         payload: dict[str, Any] = await self._request(state, wire)
         result: ScaleResult = _parse_scale(payload, levels)
+        self._count(result.usage, result.model_id)
         result.latency_ms = round((time.perf_counter() - started) * 1000)
         return result
 
     async def _request(self, state: DecisionInput, wire: dict[str, dict[str, Any]]) -> dict[str, Any]:
         body: str = json.dumps(
             {"model": self._model, "state": state, "questions": wire},
-            ensure_ascii=False, separators=(",", ":"), allow_nan=False,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
         )
         async with self._limiter.slot(self._model):
             return await retry_async(
@@ -110,7 +131,8 @@ class SystemOneDecisionModel(DecisionModel):
 
     async def _post(self, body: str) -> dict[str, Any]:
         headers: dict[str, str] = {
-            "Authorization": f"Bearer {self._settings.key}", "Content-Type": "application/json",
+            "Authorization": f"Bearer {self._settings.key}",
+            "Content-Type": "application/json",
         }
         if self._client is not None:
             response: httpx.Response = await self._client.post(
@@ -175,8 +197,11 @@ def _parse_scale(payload: dict[str, Any], levels: list[str]) -> ScaleResult:
     if abs(sum(probabilities.values()) - 1) > _PROBABILITY_TOLERANCE + len(levels) * _ROUNDING_TOLERANCE:
         raise StructuredOutputException("the probabilities of the scale must sum to 1")
     return ScaleResult(
-        score=float(score), confidence=_probability(answer.get("confidence"), "confidence of the scale"),
-        probabilities=probabilities, model_id=model, usage=_usage(payload.get("usage")),
+        score=float(score),
+        confidence=_probability(answer.get("confidence"), "confidence of the scale"),
+        probabilities=probabilities,
+        model_id=model,
+        usage=_usage(payload.get("usage")),
     )
 
 
@@ -192,7 +217,9 @@ def _to_wire(questions: dict[str, Question]) -> dict[str, dict[str, Any]]:
             wire[question_id] = {"type": "noul", "instructions": question["question"]}
         else:
             wire[question_id] = {
-                "type": "choice", "instructions": question["question"], "criteria": {c: None for c in choices},
+                "type": "choice",
+                "instructions": question["question"],
+                "criteria": {c: None for c in choices},
             }
     return wire
 

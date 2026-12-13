@@ -27,8 +27,26 @@ def _dump(profile: Profile, *names: str) -> dict[str, Any]:
     return {name: data[name] for name in names}
 
 
+COLLECT_PROMPTS: frozenset[str] = frozenset({"hr.answerer"})  # the prompts that shape the conversations
+UNHASHED_PROMPTS: frozenset[str] = frozenset({"hr.facts"})  # data preparation: the dataset's facts record their prompt
+
+
+def _prompt_part(profile: Profile, names: Any) -> dict[str, Any]:
+    """The versions and hashes of the prompts that a hash covers.
+
+    The label and the source do not matter: a run says which text it used, not where it looked.
+    """
+
+    spec: Any = profile.prompts
+    return {
+        "pins": {n: v for n, v in sorted(spec.pins.items()) if names(n)},
+        "hashes": {n: h for n, h in sorted(spec.hashes.items()) if names(n)},
+    }
+
+
 def collect_hash(profile: Profile) -> str:
     payload: dict[str, Any] = _dump(profile, "suite", "dataset", "target", "collect", "answerer")
+    payload["prompts"] = _prompt_part(profile, lambda n: n in COLLECT_PROMPTS)
     return content_hash(payload)[:HASH_LENGTH]
 
 
@@ -38,4 +56,5 @@ def judge_hash(profile: Profile) -> str:
     )
     judging: dict[str, Any] = profile.model_dump(mode="json")["judging"]
     payload["judging"] = {"judge": judging["judge"], "overrides": judging["overrides"]}
+    payload["prompts"] = _prompt_part(profile, lambda n: n not in COLLECT_PROMPTS and n not in UNHASHED_PROMPTS)
     return content_hash(payload)[:HASH_LENGTH]

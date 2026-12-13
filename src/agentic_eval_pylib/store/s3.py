@@ -115,9 +115,9 @@ class S3Backend:
     def tags(self, key: str) -> dict[str, str]:
         """The tags of an object."""
 
-        tag_set: list[dict[str, str]] = self._client.get_object_tagging(
-            Bucket=self._bucket, Key=self._key(key)
-        )["TagSet"]
+        tag_set: list[dict[str, str]] = self._client.get_object_tagging(Bucket=self._bucket, Key=self._key(key))[
+            "TagSet"
+        ]
         return {t["Key"]: t["Value"] for t in tag_set}
 
     def encryption(self, key: str) -> str | None:

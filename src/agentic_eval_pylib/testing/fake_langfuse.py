@@ -1,10 +1,11 @@
 """A fake Langfuse for tests: a stub of the REST API plus an in-memory span exporter. The stub is standard library only.
 
 The stub serves what the facade calls: ``/api/public/health``, ``/projects`` (the SDK's ``auth_check``), text prompts
-(``/v2/prompts``), scores (``/scores``), v2 observations, and in-memory lists for ``/llm-connections`` and
-``/evaluators``. It checks the Basic key, records every request, and can hold observations back for a number of reads,
-to test waiting for ingestion. ``FakeLangfuse.client()`` builds a real SDK client pointed at the stub, with its spans
-kept in memory, and needs the ``langfuse`` extra.
+(``/v2/prompts``), scores (written with ``POST /scores``, upserted by id, read with ``GET /v3/scores``), datasets,
+dataset items and dataset run items (upserted like the real ones), v2 observations, and in-memory lists for
+``/llm-connections`` and ``/evaluators``. It checks the Basic key, records every request, and can hold
+observations back for a number of reads, to test waiting for ingestion. ``FakeLangfuse.client()`` builds a real
+SDK client pointed at the stub, with its spans kept in memory, and needs the ``langfuse`` extra.
 """
 
 from __future__ import annotations
@@ -28,6 +29,9 @@ class FakeLangfuse:
         self.requests: list[dict[str, Any]] = []  # method, path, query, authorized, body
         self.prompts: dict[str, list[dict[str, Any]]] = {}
         self.scores: list[dict[str, Any]] = []
+        self.datasets: dict[str, dict[str, Any]] = {}
+        self.dataset_items: dict[str, dict[str, Any]] = {}
+        self.run_items: list[dict[str, Any]] = []
         self.observations: list[dict[str, Any]] = []
         self.connections: list[dict[str, Any]] = []
         self.evaluators: list[dict[str, Any]] = []
@@ -48,8 +52,13 @@ class FakeLangfuse:
 
     def add_observation(self, trace_id: str, *, name: str = "span", **fields: Any) -> dict[str, Any]:
         row: dict[str, Any] = {
-            "id": f"obs{len(self.observations) + 1:04d}", "traceId": trace_id, "name": name, "type": "SPAN",
-            "startTime": "2026-11-30T12:00:00.000Z", "projectId": "fake-project", **fields,
+            "id": f"obs{len(self.observations) + 1:04d}",
+            "traceId": trace_id,
+            "name": name,
+            "type": "SPAN",
+            "startTime": "2026-11-30T12:00:00.000Z",
+            "projectId": "fake-project",
+            **fields,
         }
         self.observations.append(row)
         return row
@@ -74,9 +83,7 @@ class FakeLangfuse:
                 fake._handle(self, "PATCH")
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self._thread = threading.Thread(
-            target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
-        )
+        self._thread = threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         self._thread.start()
         host, port = self._server.server_address[:2]
         self.url = f"http://{host!s}:{port}"
@@ -99,8 +106,12 @@ class FakeLangfuse:
         exporter: InMemorySpanExporter = InMemorySpanExporter()
         self._exporters.append(exporter)
         options: dict[str, Any] = {
-            "public_key": self.public_key, "secret_key": self.secret_key, "host": self.url,
-            "tracer_provider": TracerProvider(), "span_exporter": exporter, "flush_at": 1,
+            "public_key": self.public_key,
+            "secret_key": self.secret_key,
+            "host": self.url,
+            "tracer_provider": TracerProvider(),
+            "span_exporter": exporter,
+            "flush_at": 1,
         }
         options.update(kwargs)
         return Langfuse(**options)
@@ -143,7 +154,9 @@ class FakeLangfuse:
     def _route(self, method: str, path: str, query: dict[str, list[str]], body: Any) -> tuple[int, Any]:
         if path == "/api/public/projects":
             project: dict[str, Any] = {
-                "id": "fake-project", "name": "fake", "metadata": {},
+                "id": "fake-project",
+                "name": "fake",
+                "metadata": {},
                 "organization": {"id": "fake-org", "name": "fake"},
             }
             return 200, {"data": [project]}
@@ -156,22 +169,103 @@ class FakeLangfuse:
         if match and method == "PATCH":
             return self._label_prompt(match.group(1), int(match.group(2)), body)
         if path == "/api/public/scores" and method == "POST":
-            items: list[Any] = body if isinstance(body, list) else [body]
-            self.scores.extend(items)
-            return 200, {"id": (items[0] or {}).get("id", "score")}
+            return self._post_scores(body)
+        if path == "/api/public/v3/scores" and method == "GET":
+            return self._read_scores(query)
+        if path == "/api/public/v2/datasets" and method == "POST":
+            self.datasets[body["name"]] = {"id": f"ds-{len(self.datasets) + 1}", **body}
+            return 200, self.datasets[body["name"]]
+        if path == "/api/public/dataset-items" and method == "POST":
+            if body["datasetName"] not in self.datasets:
+                return 404, {"message": "Dataset not found"}
+            self.dataset_items[body["id"]] = dict(body)
+            return 200, dict(body)
+        if path == "/api/public/dataset-run-items" and method == "POST":
+            return self._post_run_item(body)
+        match = re.fullmatch(r"/api/public/v2/evaluators/([^/]+)", path)
+        if match and method in ("PATCH", "DELETE"):
+            known = [e for e in self.evaluators if e.get("id") == match.group(1)]
+            if not known:
+                return 404, {"message": "not found"}
+            if method == "DELETE":
+                self.evaluators.remove(known[0])
+                return 200, {"id": match.group(1)}
+            known[0].update(body or {})
+            known[0]["version"] = int(known[0].get("version") or 1) + 1
+            return 200, known[0]
         if path == "/api/public/v2/observations" and method == "GET":
             return self._read_observations(query)
         stores: dict[str, list[dict[str, Any]]] = {
-            "/api/public/llm-connections": self.connections, "/api/public/v2/evaluators": self.evaluators,
+            "/api/public/llm-connections": self.connections,
+            "/api/public/v2/evaluators": self.evaluators,
         }
         for route, store in stores.items():
             if path == route and method == "GET":
                 meta: dict[str, int] = {"page": 1, "limit": 50, "totalItems": len(store), "totalPages": 1}
                 return 200, {"data": list(store), "meta": meta}
             if path == route and method in ("POST", "PUT"):
-                store.append(dict(body or {}))
-                return 200, dict(body or {})
+                created = {"id": f"obj-{len(store) + 1}", "version": 1, **(body or {})}
+                store.append(created)
+                return 200, dict(created)
         return 404, {"message": "not found"}
+
+    def _post_scores(self, body: Any) -> tuple[int, Any]:
+        items: list[Any] = body if isinstance(body, list) else [body]
+        for item in items:
+            known: list[int] = [i for i, s in enumerate(self.scores) if item.get("id") and s.get("id") == item["id"]]
+            if known:
+                self.scores[known[0]] = item
+            else:
+                self.scores.append(item)
+        return 200, {"id": (items[0] or {}).get("id", "score")}
+
+    def _read_scores(self, query: dict[str, list[str]]) -> tuple[int, Any]:
+        rows: list[dict[str, Any]] = list(self.scores)
+        for param, key in (("traceId", "traceId"), ("experimentId", "datasetRunId"), ("name", "name")):
+            if param in query:
+                wanted: list[str] = query[param][0].split(",")
+                rows = [r for r in rows if r.get(key) in wanted]
+        limit: int = int(query.get("limit", ["50"])[0])
+        start: int = int(query["cursor"][0]) if "cursor" in query else 0
+        page: list[dict[str, Any]] = []
+        for row in rows[start : start + limit]:
+            subject: dict[str, Any] = row.get("subject") or (  # a test can post what a rule's score looks like
+                {"kind": "trace", "id": row["traceId"]}
+                if row.get("traceId")
+                else {"kind": "experiment", "id": row.get("datasetRunId")}
+            )
+            page.append(
+                {
+                    "id": row.get("id"),
+                    "name": row["name"],
+                    "value": row["value"],
+                    "dataType": row.get("dataType"),
+                    "comment": row.get("comment"),
+                    "metadata": row.get("metadata"),
+                    "subject": subject,
+                }
+            )
+        more: bool = start + limit < len(rows)
+        return 200, {"data": page, "meta": {"limit": limit, "cursor": str(start + limit) if more else None}}
+
+    def _post_run_item(self, body: Any) -> tuple[int, Any]:
+        if body["datasetItemId"] not in self.dataset_items:
+            return 404, {"message": "Dataset item not found"}
+        run_id: str = f"run-{abs(hash(body['runName'])) % 10**8}"
+        created: dict[str, Any] = {
+            "id": f"ri-{len(self.run_items) + 1}",
+            "datasetRunId": run_id,
+            "datasetRunName": body["runName"],
+            "datasetItemId": body["datasetItemId"],
+            "traceId": body.get("traceId"),
+        }
+        self.run_items = [
+            r
+            for r in self.run_items
+            if (r["datasetRunName"], r["datasetItemId"]) != (body["runName"], body["datasetItemId"])
+        ]
+        self.run_items.append(created)
+        return 200, created
 
     def _create_prompt(self, body: Any) -> tuple[int, Any]:
         versions: list[dict[str, Any]] = self.prompts.setdefault(body["name"], [])
@@ -179,9 +273,15 @@ class FakeLangfuse:
         for other in versions:
             other["labels"] = [label for label in other["labels"] if label not in labels]
         created: dict[str, Any] = {
-            "type": body.get("type") or "text", "name": body["name"], "version": len(versions) + 1,
-            "prompt": body["prompt"], "config": body.get("config") or {}, "labels": labels,
-            "tags": body.get("tags") or [], "commitMessage": body.get("commitMessage"), "resolutionGraph": None,
+            "type": body.get("type") or "text",
+            "name": body["name"],
+            "version": len(versions) + 1,
+            "prompt": body["prompt"],
+            "config": body.get("config") or {},
+            "labels": labels,
+            "tags": body.get("tags") or [],
+            "commitMessage": body.get("commitMessage"),
+            "resolutionGraph": None,
         }
         versions.append(created)
         return 200, created

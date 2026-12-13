@@ -64,6 +64,10 @@ def check_profile(profile: Profile, *, run_type: RunType = "full") -> list[Issue
     for index, gate in enumerate(profile.gates):
         if gate.use != "point" and gate.max_drop is not None:
             issues.append(Issue(f"gates.{index}.use", "a drop between runs is compared on the point value"))
+        if gate.min is not None and gate.use == "ci_upper_95":
+            issues.append(Issue(f"gates.{index}.use", "a minimum is held with the point or the lower bound"))
+        if gate.max is not None and gate.use == "ci_lower_95":
+            issues.append(Issue(f"gates.{index}.use", "a maximum is held with the point or the upper bound"))
 
     unknown_extras: list[str] = [e for e in profile.extras if not e.strip()]
     if unknown_extras:

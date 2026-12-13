@@ -10,6 +10,7 @@
     judgements/<judge run id>/cases/<run id>/<case id>.json
     verdicts/<first 2 hex>/<hash>.json
     jobs/<job id>/status.json
+    locks/<resource>.json   a lease marker, the fallback for the run slot when there is no Redis
 """
 
 from __future__ import annotations
@@ -60,6 +61,10 @@ def dataset_versions_prefix(name: str) -> str:
     return f"datasets/{check_id('dataset name', name)}/"
 
 
+def lock_key(resource: str) -> str:
+    return f"locks/{check_id('lock resource', resource)}.json"
+
+
 def run_prefix(run_id: str) -> str:
     return f"runs/{check_id('run id', run_id)}/"
 
@@ -82,6 +87,42 @@ def judgement_prefix(judge_run_id: str) -> str:
 
 def judge_manifest_key(judge_run_id: str) -> str:
     return f"{judgement_prefix(judge_run_id)}manifest.json"
+
+
+def judge_summary_key(judge_run_id: str) -> str:
+    return f"{judgement_prefix(judge_run_id)}summary.json"
+
+
+def calibration_key(calibration_id: str) -> str:
+    return f"calibrations/{check_id('calibration id', calibration_id)}.json"
+
+
+def calibration_labels_key(calibration_id: str) -> str:
+    return f"calibrations/{check_id('calibration id', calibration_id)}/labels.json"
+
+
+def calibrations_prefix() -> str:
+    return "calibrations/"
+
+
+def trace_index_key(judge_run_id: str) -> str:
+    return f"{judgement_prefix(judge_run_id)}traces.json"
+
+
+def score_export_key(judge_run_id: str) -> str:
+    return f"{judgement_prefix(judge_run_id)}langfuse-scores.json"
+
+
+def judge_profile_key(judge_run_id: str) -> str:
+    return f"{judgement_prefix(judge_run_id)}profile.json"
+
+
+def reports_prefix(judge_run_id: str) -> str:
+    return f"{judgement_prefix(judge_run_id)}reports/"
+
+
+def report_key(judge_run_id: str, file_name: str) -> str:
+    return f"{reports_prefix(judge_run_id)}{check_file_name(file_name)}"
 
 
 def case_results_prefix(judge_run_id: str, run_id: str) -> str:

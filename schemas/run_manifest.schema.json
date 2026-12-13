@@ -186,6 +186,18 @@
       "title": "Environment",
       "type": "string"
     },
+    "job_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Job Id"
+    },
     "models": {
       "items": {
         "$ref": "#/$defs/ModelUse"
@@ -267,6 +279,11 @@
       ],
       "default": null,
       "title": "Stop Reason"
+    },
+    "suite": {
+      "default": "",
+      "title": "Suite",
+      "type": "string"
     },
     "target_url": {
       "default": "",

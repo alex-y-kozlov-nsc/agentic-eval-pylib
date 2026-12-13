@@ -51,12 +51,22 @@ def main() -> int:
     created = resolver.publish(PROMPT, text, labels=("production",), commit_message="agentic-eval smoke test")
     results.append(report("create prompt", created.version is not None, f"version={created.version}"))
     labelled = resolver.resolve(PROMPT)
-    results.append(report("get by label", labelled.version == created.version and labelled.text == text,
-                          f"version={labelled.version} source={labelled.source}"))
+    results.append(
+        report(
+            "get by label",
+            labelled.version == created.version and labelled.text == text,
+            f"version={labelled.version} source={labelled.source}",
+        )
+    )
     pinned = resolver.pin(PROMPT)
     by_version = resolver.resolve(PROMPT, version=pinned.version)
-    results.append(report("pin and get by version", by_version.text == text and by_version.sha256 == pinned.sha256,
-                          f"pinned version={pinned.version}"))
+    results.append(
+        report(
+            "pin and get by version",
+            by_version.text == text and by_version.sha256 == pinned.sha256,
+            f"pinned version={pinned.version}",
+        )
+    )
     results.append(report("render", by_version.render(word="hello").startswith("Say hello"), ""))
 
     with client.start_as_current_observation(name="smoke-case", as_type="span") as span:
@@ -69,11 +79,21 @@ def main() -> int:
         client.flush()
         waited = wait_for_ingestion(client, trace_id=trace_id, expected=1, timeout_s=90, poll_s=3)
         names: list[str] = [str(row.get("name")) for row in waited.observations]
-        results.append(report("read observation back (v2)", waited.complete and "smoke-case" in names,
-                              f"waited={waited.waited_s:.1f}s polls={waited.polls} names={names}"))
+        results.append(
+            report(
+                "read observation back (v2)",
+                waited.complete and "smoke-case" in names,
+                f"waited={waited.waited_s:.1f}s polls={waited.polls} names={names}",
+            )
+        )
         row: dict[str, object] = waited.observations[0] if waited.observations else {}
-        results.append(report("input and output intact", row.get("input") == "synthetic question"
-                              and row.get("output") == "synthetic answer", ""))
+        results.append(
+            report(
+                "input and output intact",
+                row.get("input") == "synthetic question" and row.get("output") == "synthetic answer",
+                "",
+            )
+        )
     rest: LangfuseRest = LangfuseRest(settings)
     try:
         connections: list[dict[str, object]] = rest.list_llm_connections()
@@ -87,11 +107,16 @@ def main() -> int:
     results.append(report("shutdown", shutdown_client(client, provider)))
 
     # the fallback with the host unreachable (a different public key, because the SDK keeps one client per key)
-    offline: LangfuseSettings = replace(settings, host="http://127.0.0.1:1", public_key=settings.public_key + "-offline")
+    offline: LangfuseSettings = replace(
+        settings, host="http://127.0.0.1:1", public_key=settings.public_key + "-offline"
+    )
     offline_client = make_client(offline, tracing_enabled=False)
-    got = PromptResolver(offline_client, {PROMPT: "fallback copy {{word}}"}, fetch_timeout_s=2, max_retries=0).resolve(PROMPT)
-    results.append(report("fallback when unreachable", got.source == "fallback" and got.version is None,
-                          f"source={got.source}"))
+    got = PromptResolver(offline_client, {PROMPT: "fallback copy {{word}}"}, fetch_timeout_s=2, max_retries=0).resolve(
+        PROMPT
+    )
+    results.append(
+        report("fallback when unreachable", got.source == "fallback" and got.version is None, f"source={got.source}")
+    )
     return 0 if all(results) else 1
 
 
